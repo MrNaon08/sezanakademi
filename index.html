@@ -13,9 +13,9 @@
             "react": "https://esm.sh/react@18.2.0",
             "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
             "lucide-react": "https://esm.sh/lucide-react@0.292.0",
-            "firebase/app": "https://esm.sh/firebase@10.8.0/app",
-            "firebase/firestore": "https://esm.sh/firebase@10.8.0/firestore",
-            "firebase/auth": "https://esm.sh/firebase@10.8.0/auth"
+            "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
+            "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js",
+            "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
         }
     }
     </script>
@@ -434,7 +434,6 @@
                 if(window.confirm("Bu duyuruyu silmek istiyor musunuz?")) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', id));
             };
 
-            // HATA BURADA ÇÖZÜLDÜ! Artık "topic" dışarıdan doğrudan geldiği için "yüklenmedi" hatası vermez.
             const startQuiz = (topicName, count) => {
                 const courseData = QUESTION_BANK[selectedCourse] || {};
                 let pool = courseData[topicName] || [];
@@ -543,9 +542,7 @@
                 const userMsg = input;
                 setChat(prev => [...prev, { role: 'user', text: userMsg }]);
                 setInput(""); setAiLoading(true);
-                if (!apiKey) {
-                setTimeout(() => { setChat(prev => [...prev, { role: 'bot', text: "Şu an API anahtarım (API Key) ayarlanmadığı için yanıt veremiyorum." }]); setAiLoading(false); }, 1000); return;
-                }
+                
                 try {
                 let retries = 3; let response;
                 while (retries > 0) {
