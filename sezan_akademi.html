@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sezan Akademi</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.292.0",
+            "firebase/app": "https://esm.sh/firebase@10.8.0/app",
+            "firebase/firestore": "https://esm.sh/firebase@10.8.0/firestore",
+            "firebase/auth": "https://esm.sh/firebase@10.8.0/auth"
+        }
+    }
+    </script>
+
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.02); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 99px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+    </style>
+</head>
+<body class="bg-[#070b19] text-white antialiased">
+    
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { initializeApp } from 'firebase/app';
+        import { getFirestore, collection, doc, setDoc, onSnapshot, query, deleteDoc } from 'firebase/firestore';
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+        import { 
+            Calculator, ArrowLeft, Play, LogOut, Trophy, Star, BookOpen, 
+            GraduationCap, ShoppingBag, X, Send, Bot, Beaker, Globe, 
+            Sparkles, HelpCircle, ChevronRight, CheckCircle2, XCircle,
+            ShieldAlert, Users, Plus, Gamepad2, Timer, Award, Info, Medal, Zap, LayoutList,
+            Megaphone, Trash2
+        } from 'lucide-react';
+
+        // --- FIREBASE & API CONFIG ---
+        const apiKey = ""; 
+        let db = null;
+        let auth = null;
+        let appId = 'sezan-tmd-v5';
+
+        try {
+            const configStr = typeof window.__firebase_config !== 'undefined' ? window.__firebase_config : null;
+            if (configStr) {
+                const firebaseConfig = JSON.parse(configStr);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                appId = typeof window.__app_id !== 'undefined' ? window.__app_id : 'sezan-tmd-v5';
+            }
+        } catch (e) { console.error("Firebase connection error", e); }
+
+        const shuffleArray = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        const AVATARS = [
+            { id: 'standard', label: 'Öğrenci', emoji: '👨‍🎓', price: 0, color: 'bg-slate-700' },
+            { id: 'scientist', label: 'Bilim İnsanı', emoji: '👨‍🔬', price: 100, color: 'bg-emerald-600' },
+            { id: 'astronaut', label: 'Astronot', emoji: '👨‍🚀', price: 250, color: 'bg-blue-600' },
+            { id: 'ninja', label: 'Matematik Ninjası', emoji: '🥷', price: 500, color: 'bg-red-600' },
+            { id: 'wizard', label: 'Bilgi Büyücüsü', emoji: '🧙‍♂️', price: 750, color: 'bg-purple-600' },
+            { id: 'robot', label: 'Yapay Zeka', emoji: '🤖', price: 1000, color: 'bg-indigo-600' },
+            { id: 'king', label: 'Akademi Kralı', emoji: '👑', price: 2000, color: 'bg-amber-500' },
+        ];
+
+        // --- ORİJİNAL DERSLER VE KONULAR ---
+        const BASE_TOPICS = {
+            "Matematik": ["Doğal Sayılar", "Dört İşlem", "Kesirler", "Geometri"],
+            "Türkçe": ["Okuma Anlama", "Sözcükte Anlam", "Yazım Kuralları", "Cümlede Anlam"],
+            "Hayat Bilgisi": ["Okulumuzda Hayat", "Evimizde Hayat", "Sağlıklı Hayat"], 
+            "Fen Bilimleri": ["Güneş, Dünya ve Ay", "Canlılar Dünyası", "Maddenin Halleri"], 
+            "Sosyal Bilgiler": ["Birey ve Toplum", "Kültür ve Miras", "İnsanlar ve Yerler"] 
+        };
+
+        // --- DOLU DOLU SORU BANKASI ---
+        const QUESTION_BANK = {
+            "Matematik": {
+                "Doğal Sayılar": [
+                    { q: "5, 0, 8, 3 rakamlarıyla yazılabilecek en büyük 4 basamaklı sayı kaçtır?", a: "8530", w: ["8350", "8053", "5830"], ex: "En büyük basamağa en büyük rakam gelmelidir." },
+                    { q: "7 yüzlük, 4 onluk, 2 birlikten oluşan sayı kaçtır?", a: "742", w: ["724", "472", "247"], ex: "Yüzler basamağı 7, onlar 4, birler 2'dir." },
+                    { q: "20'den küçük asal sayılar kaç tanedir?", a: "8", w: ["7", "9", "6"], ex: "2, 3, 5, 7, 11, 13, 17, 19 (Toplam 8 tane)" },
+                    { q: "Binler basamağı 3 olan sayı hangisidir?", a: "3.450", w: ["4.350", "5.003", "1.300"], ex: "Binler basamağı sağdan 4. basamaktır." },
+                    { q: "En küçük iki basamaklı tek doğal sayı kaçtır?", a: "11", w: ["10", "13", "9"], ex: "10 çifttir, 11 ise en küçük tek iki basamaklı sayıdır." }
+                ],
+                "Dört İşlem": [
+                    { q: "125 x 4 = ?", a: "500", w: ["400", "450", "600"], ex: "125'i 4 ile çarparsak 500 elde ederiz." },
+                    { q: "348 + 152 = ?", a: "500", w: ["490", "510", "480"], ex: "Toplam: 348+152=500" },
+                    { q: "72 / 8 = ?", a: "9", w: ["8", "7", "6"], ex: "Çarpım tablosunda 9x8=72'dir." },
+                    { q: "1000 - 450 = ?", a: "550", w: ["450", "650", "500"], ex: "1000'den 450 çıkarsa 550 kalır." },
+                    { q: "45'in 3 katı kaçtır?", a: "135", w: ["145", "125", "115"], ex: "45 x 3 = 135" }
+                ],
+                "Kesirler": [
+                    { q: "Yarım, kesir olarak nasıl ifade edilir?", a: "1/2", w: ["1/4", "1/3", "2/1"], ex: "Bir bütünün iki eş parçasından biri 1/2'dir." },
+                    { q: "3/4 kesri için hangisi doğrudur?", a: "Basit kesirdir", w: ["Bileşik kesirdir", "Tam sayılı kesirdir", "Bütün kesirdir"], ex: "Payı paydasından küçük olan kesirler basit kesirdir." },
+                    { q: "Çeyrek nedir?", a: "1/4", w: ["1/2", "1/3", "1/5"], ex: "Bir bütünün dörtte biri çeyrektir." },
+                    { q: "Payı paydasından büyük olan kesirlere ne denir?", a: "Bileşik kesir", w: ["Basit kesir", "Yarım kesir", "Tam kesir"], ex: "Payı paydasına eşit ya da büyükse bileşiktir." },
+                    { q: "1 tam içinde kaç çeyrek vardır?", a: "4", w: ["2", "3", "8"], ex: "Bir elmayı 4 çeyreğe bölebilirsiniz." }
+                ],
+                "Geometri": [
+                    { q: "Bir üçgenin iç açıları toplamı kaç derecedir?", a: "180", w: ["90", "360", "270"], ex: "Tüm üçgenlerin iç açıları toplamı 180 derecedir." },
+                    { q: "Bütün kenarları birbirine eşit ve dik açı olan dörtgen nedir?", a: "Kare", w: ["Dikdörtgen", "Yamuk", "Paralelkenar"], ex: "Kare, kenarları eşit ve açıları 90 derecedir." },
+                    { q: "Çemberin merkezinden geçen doğru parçasına ne denir?", a: "Çap", w: ["Yarıçap", "Yay", "Kiriş"], ex: "Merkezden geçen ve iki ucunda çemberi kesen çizgi çaptır." },
+                    { q: "Üç kenarı olan çokgene ne ad verilir?", a: "Üçgen", w: ["Dörtgen", "Kare", "Beşgen"], ex: "Üç kenarı ve üç köşesi vardır." },
+                    { q: "Karenin kaç köşesi vardır?", a: "4", w: ["3", "5", "6"], ex: "Kare 4 kenarlı ve 4 köşeli bir geometrik şekildir." }
+                ]
+            },
+            "Türkçe": {
+                "Okuma Anlama": [
+                    { q: "Bir metnin asıl anlatmak istediği düşünceye ne ad verilir?", a: "Ana fikir", w: ["Konu", "Başlık", "Özet"], ex: "Yazarın vermek istediği asıl mesaja ana fikir denir." },
+                    { q: "Paragrafta üzerinde durulan konuya ne denir?", a: "Ana Konu", w: ["Ana fikir", "Yardımcı fikir", "Sonuç"], ex: "Paragrafın ne anlattığı ana konuyu verir." },
+                    { q: "Olayların sırasını belirten kelimeler hangileridir?", a: "Önce, sonra", w: ["Fakat, ama", "Çünkü, bu yüzden", "Veya, ya da"], ex: "Olayların oluş sırasını 'önce, sonra' gibi kelimeler belirtir." },
+                    { q: "Hikayede olayın geçtiği mekana ne denir?", a: "Yer", w: ["Zaman", "Kahraman", "Olay örgüsü"], ex: "Mekan, olayın yaşandığı çevre veya yerdir." },
+                    { q: "Hikayedeki asıl karaktere ne ad verilir?", a: "Başkahraman", w: ["Yazar", "Anlatıcı", "Şair"], ex: "Olayların merkezindeki kişi başkahramandır." }
+                ],
+                "Sözcükte Anlam": [
+                    { q: "'Cimri' kelimesinin zıt anlamlısı nedir?", a: "Cömert", w: ["Fakir", "Zengin", "Pinti"], ex: "Cimri (pinti) kelimesinin zıttı cömerttir." },
+                    { q: "Misafir kelimesinin eş anlamlısı nedir?", a: "Konuk", w: ["Dost", "Akraba", "Komşu"], ex: "Misafir ve konuk aynı anlama gelir." },
+                    { q: "'Göz' kelimesi aşağıdaki cümlelerin hangisinde mecaz anlamda kullanılmıştır?", a: "Öğretmenin gözüne girdi.", w: ["Gözüm çok ağrıyor.", "Gözlüğüm kırıldı.", "Gözleri mavi renkti."], ex: "'Göze girmek' deyimdir, mecaz anlamlıdır." },
+                    { q: "Siyah kelimesinin zıt anlamlısı nedir?", a: "Beyaz", w: ["Kırmızı", "Karanlık", "Mavi"], ex: "Siyahın zıttı ak veya beyazdır." },
+                    { q: "Yazılışları aynı anlamları farklı olan kelimelere ne denir?", a: "Eş sesli (sesteş)", w: ["Eş anlamlı", "Zıt anlamlı", "Mecaz"], ex: "Örneğin yüz (sayı) ve yüz (surat)." }
+                ],
+                "Yazım Kuralları": [
+                    { q: "Aşağıdaki cümlelerin hangisinde yazım yanlışı vardır?", a: "Ahmet'de bizimle gelecek.", w: ["Ayşe okula gitti.", "Kedim çok sevimli.", "Ankara başkentimizdir."], ex: "Bağlaç olan 'de/da' ayrı yazılmalıdır: 'Ahmet de...'" },
+                    { q: "Özel isimlere getirilen ekler hangi işaretle ayrılır?", a: "Kesme işareti", w: ["Virgül", "Nokta", "Tırnak işareti"], ex: "Özel isimlere gelen çekim ekleri kesme işareti (') ile ayrılır." },
+                    { q: "Cümle sonuna hangi noktalama işareti konmaz?", a: "Virgül", w: ["Nokta", "Soru işareti", "Ünlem"], ex: "Virgül cümle ortasında duraklamak için konur." },
+                    { q: "Soru bildiren cümlelerin sonuna ne konur?", a: "Soru işareti", w: ["Nokta", "Virgül", "Tırnak"], ex: "Neden, niçin, kim gibi soru cümlelerinin sonuna gelir." },
+                    { q: "Heyecan bildiren kelimelerden sonra ne konur?", a: "Ünlem", w: ["Soru işareti", "Nokta", "Kesme işareti"], ex: "Eyvah! veya İmdat! gibi kelimeler ünlem alır." }
+                ],
+                "Cümlede Anlam": [
+                    { q: "Hangisi bir 'sebep-sonuç' cümlesidir?", a: "Yağmur yağdığı için ıslandık.", w: ["Yarın sinemaya gideceğiz.", "Kitap okumayı çok seviyorum.", "Çok güzel bir gün."], ex: "'İçin' kelimesi sebep belirtmiştir." },
+                    { q: "Hangisi öznel bir yargıdır?", a: "En güzel renk mavidir.", w: ["Türkiye'nin başkenti Ankara'dır.", "Su 100 derecede kaynar.", "Bir hafta 7 gündür."], ex: "Kişiden kişiye değişen düşünceler özneldir." },
+                    { q: "Hangisi nesnel bir yargıdır?", a: "Türkiye'nin başkenti Ankara'dır.", w: ["En sevdiğim yemek mantıdır.", "Bugün hava çok sıkıcı.", "Kediler köpeklerden daha sevimlidir."], ex: "Nesnel yargılar kişiye göre değişmez, kanıtlanabilir." },
+                    { q: "Hangisi koşul (şart) cümlesidir?", a: "Ödevini bitirirsen dışarı çıkabilirsin.", w: ["Karnım çok acıktı.", "Seni gördüğüme sevindim.", "Dün çok kar yağdı."], ex: "Dışarı çıkmasının şartı ödevi bitirmesidir." },
+                    { q: "Hangisi benzetme cümlesidir?", a: "Aslan gibi kükredi.", w: ["Hızlı koştu.", "Kırmızı kazak aldı.", "Okula geç kaldı."], ex: "'Gibi' edatı kullanılarak aslana benzetilmiştir." }
+                ]
+            },
+            "Hayat Bilgisi": {
+                "Okulumuzda Hayat": [
+                    { q: "Sınıf başkanını kim seçer?", a: "Öğrenciler", w: ["Öğretmen", "Müdür", "Veliler"], ex: "Sınıf başkanı demokratik bir şekilde sınıfça seçilir." },
+                    { q: "Okulda sorun yaşadığımızda ilk kime başvurmalıyız?", a: "Nöbetçi Öğretmene", w: ["Polise", "Müdüre", "Arkadaşlarımıza"], ex: "Okuldaki acil durumlarda öncelikle nöbetçi öğretmene haber verilmelidir." },
+                    { q: "Teneffüste ne yapmalıyız?", a: "Dinlenip oyun oynamalıyız", w: ["Sınıfta ders çalışmalıyız", "Okuldan kaçmalıyız", "Çöp atmalıyız"], ex: "Teneffüsler çocukların dinlenme zamanıdır." },
+                    { q: "İstiklal Marşı'nda nasıl durmalıyız?", a: "Hazır ol", w: ["Rahat", "Oturarak", "Konuşarak"], ex: "Marşımıza saygıdan dolayı hazır ol duruşunda durulur." },
+                    { q: "Sınıf eşyalarına ne yapmalıyız?", a: "Özenli kullanmalıyız", w: ["Kırmalıyız", "Çizmeliyiz", "Eve götürmeliyiz"], ex: "Okul eşyaları hepimizindir, zarar verilmemelidir." }
+                ],
+                "Evimizde Hayat": [
+                    { q: "Aşağıdakilerden hangisi evdeki sorumluluklarımızdandır?", a: "Odamızı toplamak", w: ["Yemek yapmak", "Fatura ödemek", "İşe gitmek"], ex: "Çocukların evdeki görevlerinden biri kendi eşyalarını toplamaktır." },
+                    { q: "Aile içi kararlar alınırken ne yapılmalıdır?", a: "Herkesin fikri sorulmalı", w: ["Sadece baba karar vermeli", "Kura çekilmeli", "Komşulara sorulmalı"], ex: "Aile meclisinde herkesin görüşü değerlidir." },
+                    { q: "Akrabalarımızdan biri değildir?", a: "Öğretmenimiz", w: ["Teyzemiz", "Amcamız", "Halamız"], ex: "Öğretmen okuldaki görevlidir, kan bağımız yoktur." },
+                    { q: "Evde tasarruf için ne yapmalıyız?", a: "Gereksiz ışıkları kapatmalıyız", w: ["Suyu açık bırakmalıyız", "Televizyonu sabaha kadar açmalıyız", "Ekmekleri çöpe atmalıyız"], ex: "Kaynakları israf etmemek aile bütçesini korur." },
+                    { q: "Misafirliğe gidildiğinde nasıl davranmalıyız?", a: "Görgü kurallarına uymalıyız", w: ["Eşyaları bozmalıyız", "Bağıra bağıra konuşmalıyız", "İzinsiz odalara girmeliyiz"], ex: "Misafirlikte kibar ve nazik olunmalıdır." }
+                ],
+                "Sağlıklı Hayat": [
+                    { q: "Kişisel bakımımız için hangisini düzenli yapmalıyız?", a: "Diş fırçalamak", w: ["Televizyon izlemek", "Oyun oynamak", "Şeker yemek"], ex: "Ağız sağlığı kişisel bakımın önemli bir parçasıdır." },
+                    { q: "Günde en az kaç öğün sağlıklı beslenmeliyiz?", a: "3", w: ["1", "5", "2"], ex: "Sabah, öğle ve akşam olmak üzere 3 ana öğün yemeliyiz." },
+                    { q: "Günde ortalama kaç saat uyumalıyız?", a: "8-10 saat", w: ["3-4 saat", "1-2 saat", "15 saat"], ex: "Çocukların gelişimi için düzenli uyku şarttır." },
+                    { q: "Hangi besinler yapıcı ve onarıcıdır?", a: "Proteinler", w: ["Şekerler", "Cipsler", "Kola"], ex: "Et, süt, yumurta gibi proteinler bizi büyütür." },
+                    { q: "Hastalanınca kimin verdiği ilacı kullanmalıyız?", a: "Doktorun", w: ["Komşunun", "Kendi kararımızla", "Arkadaşımızın"], ex: "Bilinçsiz ilaç kullanımı çok tehlikelidir." }
+                ]
+            },
+            "Fen Bilimleri": {
+                "Güneş, Dünya ve Ay": [
+                    { q: "Dünya'nın kendi etrafında dönmesiyle ne oluşur?", a: "Gece ve Gündüz", w: ["Mevsimler", "Yıllar", "Güneş Tutulması"], ex: "Dünya kendi ekseni etrafında dönerken Güneş'i gören kısmı gündüz olur." },
+                    { q: "Dünya'nın Güneş etrafında dolanmasıyla ne oluşur?", a: "Mevsimler", w: ["Gece ve gündüz", "Ay tutulması", "Gelgit"], ex: "Güneş etrafındaki tur ve eksen eğikliği mevsimleri oluşturur." },
+                    { q: "Dünyamızın ısı ve ışık kaynağı nedir?", a: "Güneş", w: ["Ay", "Yıldızlar", "Gezegenler"], ex: "Güneş en büyük doğal ısı ve ışık kaynağımızdır." },
+                    { q: "Dünya'nın tek doğal uydusu nedir?", a: "Ay", w: ["Güneş", "Venüs", "Mars"], ex: "Ay, Dünya'nın çevresinde dönen doğal uydumuzdur." },
+                    { q: "En büyük gezegen hangisidir?", a: "Jüpiter", w: ["Dünya", "Mars", "Satürn"], ex: "Jüpiter Güneş Sistemi'ndeki en büyük gezegendir." }
+                ],
+                "Canlılar Dünyası": [
+                    { q: "Bitkilerin güneş enerjisiyle kendi besinini üretmesine ne denir?", a: "Fotosentez", w: ["Solunum", "Sindirim", "Boşaltım"], ex: "Bitkiler fotosentez yaparak besin ve oksijen üretir." },
+                    { q: "Suda yaşayan ve solungaçlarıyla solunum yapan canlı hangisidir?", a: "Balık", w: ["Kurbağa", "Yılan", "Timsah"], ex: "Balıklar sudaki oksijeni solungaçlarıyla alır." },
+                    { q: "Omurgası olmayan canlıya ne ad verilir?", a: "Omurgasız", w: ["Sürüngen", "Memeli", "Kuş"], ex: "İskeleti olmayanlara omurgasız denir." },
+                    { q: "Kanı pompalayan organımız hangisidir?", a: "Kalp", w: ["Mide", "Akciğer", "Beyin"], ex: "Kalp kanı vücudumuzdaki damarlara pompalar." },
+                    { q: "Uçabilen memeli hayvan hangisidir?", a: "Yarasa", w: ["Kuş", "Kartal", "Tavuk"], ex: "Yarasa memeli olduğu halde kanatları sayesinde uçabilir." }
+                ],
+                "Maddenin Halleri": [
+                    { q: "Buz eridiğinde maddenin hangi haline geçer?", a: "Sıvı", w: ["Katı", "Gaz", "Plazma"], ex: "Buz katıdır, eriyince sıvı olan suya dönüşür." },
+                    { q: "Suyun kaynayarak gaz haline geçmesine ne denir?", a: "Buharlaşma", w: ["Erime", "Donma", "Yoğuşma"], ex: "Sıvının ısı alarak gaz haline geçmesine buharlaşma denir." },
+                    { q: "Bulunduğu kabın şeklini alan ama hacmi değişmeyen madde hali nedir?", a: "Sıvı", w: ["Katı", "Gaz", "Toz"], ex: "Sıvılar akışkandır ve bulundukları kabın şeklini alırlar." },
+                    { q: "Suyun donmuş haline ne denir?", a: "Buz", w: ["Buhar", "Yağmur", "Sis"], ex: "Su ısı verince donar ve buza dönüşür." },
+                    { q: "Maddenin gaz halden sıvı hale geçmesine ne denir?", a: "Yoğuşma", w: ["Buharlaşma", "Erime", "Süblimleşme"], ex: "Bulutların yağmura dönüşmesi yoğuşmaya örnektir." }
+                ]
+            },
+            "Sosyal Bilgiler": {
+                "Birey ve Toplum": [
+                    { q: "Her insanın doğuştan sahip olduğu en temel hak nedir?", a: "Yaşama Hakkı", w: ["Eğitim Hakkı", "Seçme Hakkı", "Seyahat Hakkı"], ex: "En temel ve devredilemez hak yaşama hakkıdır." },
+                    { q: "Toplumda düzeni sağlayan kurallara genel olarak ne denir?", a: "Hukuk Kuralları", w: ["Oyun Kuralları", "Görgü Kuralları", "Gelenekler"], ex: "Devlet güvencesindeki kurallar bütününe hukuk kuralları denir." },
+                    { q: "Görevlerimizi yerine getirmeye ne denir?", a: "Sorumluluk", w: ["Hak", "Özgürlük", "Eşitlik"], ex: "Sorumluluklarımızı bilmek bizi iyi bir vatandaş yapar." },
+                    { q: "Başkasının duygularını anlamaya çalışmaya ne denir?", a: "Empati", w: ["Kıskançlık", "Saygı", "Öfke"], ex: "Kendini başkasının yerine koymaya empati denir." },
+                    { q: "Devlete şikayetlerimizi hangi belgeyle iletiriz?", a: "Dilekçe", w: ["Fatura", "Mektup", "Makbuz"], ex: "Dilekçe yazma hakkı herkesin temel haklarından biridir." }
+                ],
+                "Kültür ve Miras": [
+                    { q: "Kurtuluş Savaşı'nı başlatan olay nedir?", a: "Atatürk'ün Samsun'a çıkması", w: ["TBMM'nin açılması", "Cumhuriyetin ilanı", "Lozan Antlaşması"], ex: "19 Mayıs 1919'da Atatürk'ün Samsun'a çıkmasıyla milli mücadele başlamıştır." },
+                    { q: "Türkiye Cumhuriyeti'nin kurucusu kimdir?", a: "Mustafa Kemal Atatürk", w: ["İsmet İnönü", "Fevzi Çakmak", "Kazım Karabekir"], ex: "Ulu önder Mustafa Kemal Atatürk Türkiye Cumhuriyeti'ni kurmuştur." },
+                    { q: "Geçmişten günümüze ulaşan tarihi eşyaların sergilendiği yer neresidir?", a: "Müze", w: ["Kütüphane", "Okul", "Hastane"], ex: "Tarihi eserler müzelerde korunur ve sergilenir." },
+                    { q: "TBMM nerede açılmıştır?", a: "Ankara", w: ["İstanbul", "Erzurum", "Sivas"], ex: "TBMM 23 Nisan 1920'de Ankara'da açılmıştır." },
+                    { q: "Toplumun geçmişten günümüze taşıdığı değerlere ne denir?", a: "Kültür", w: ["Ekonomi", "Teknoloji", "Siyaset"], ex: "Kültür bir milletin ortak mirasıdır." }
+                ],
+                "İnsanlar ve Yerler": [
+                    { q: "Yön bulmamızı sağlayan araç hangisidir?", a: "Pusula", w: ["Termometre", "Barometre", "Dürbün"], ex: "Pusula'nın renkli ucu daima kuzeyi gösterir." },
+                    { q: "Üç tarafı denizlerle çevrili kara parçasına ne ad verilir?", a: "Yarımada", w: ["Ada", "Göl", "Okyanus"], ex: "Türkiye de bir yarımada ülkesidir." },
+                    { q: "Haritada dağlar hangi renkle gösterilir?", a: "Kahverengi", w: ["Mavi", "Yeşil", "Sarı"], ex: "Yükselti arttıkça haritadaki renk kahverengiye döner." },
+                    { q: "Türkiye'nin başkenti neresidir?", a: "Ankara", w: ["İstanbul", "İzmir", "Bursa"], ex: "Ankara bizim başkentimizdir." },
+                    { q: "Yeryüzü şekillerini gösteren haritalara ne denir?", a: "Fiziki Harita", w: ["Siyasi Harita", "Nüfus Haritası", "İklim Haritası"], ex: "Fiziki haritalar dağları, ovaları ve denizleri gösterir." }
+                ]
+            }
+        };
+
+        const getCurriculumForGrade = (gradeStr) => {
+            const grade = parseInt(gradeStr);
+            let courses = {};
+            
+            courses["Matematik"] = { icon: <Calculator className="w-8 h-8" />, topics: BASE_TOPICS["Matematik"], color: "bg-blue-600/20 text-blue-400 border-blue-500/30 hover:border-blue-500" };
+            courses["Türkçe"] = { icon: <BookOpen className="w-8 h-8" />, topics: BASE_TOPICS["Türkçe"], color: "bg-red-600/20 text-red-400 border-red-500/30 hover:border-red-500" };
+            
+            if (grade <= 3) {
+                courses["Hayat Bilgisi"] = { icon: <Globe className="w-8 h-8" />, topics: BASE_TOPICS["Hayat Bilgisi"], color: "bg-amber-600/20 text-amber-400 border-amber-500/30 hover:border-amber-500" };
+            } else {
+                courses["Fen Bilimleri"] = { icon: <Beaker className="w-8 h-8" />, topics: BASE_TOPICS["Fen Bilimleri"], color: "bg-emerald-600/20 text-emerald-400 border-emerald-500/30 hover:border-emerald-500" };
+                courses["Sosyal Bilgiler"] = { icon: <Users className="w-8 h-8" />, topics: BASE_TOPICS["Sosyal Bilgiler"], color: "bg-purple-600/20 text-purple-400 border-purple-500/30 hover:border-purple-500" };
+            }
+            return courses;
+        };
+
+        function App() {
+            const [firebaseUser, setFirebaseUser] = useState(null); 
+            const [view, setView] = useState('login'); 
+            const [user, setUser] = useState(null); 
+            
+            const [accounts, setAccounts] = useState([]);
+            const [announcements, setAnnouncements] = useState([]); 
+            
+            const [selectedCourse, setSelectedCourse] = useState(null);
+            const [selectedTopic, setSelectedTopic] = useState(null);
+            const [quiz, setQuiz] = useState(null);
+            const [analysis, setAnalysis] = useState(null);
+            const [ansState, setAnsState] = useState({ sel: null, show: false, correct: null });
+            const [showStore, setShowStore] = useState(false);
+            
+            const [gameState, setGameState] = useState('menu');
+            const [gameScore, setGameScore] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(60);
+            const [currentMathQ, setCurrentMathQ] = useState(null);
+            
+            const [newAcc, setNewAcc] = useState({ name: '', grade: '5', code: '' }); 
+            const [newAnn, setNewAnn] = useState({ title: '', message: '' }); 
+
+            const [aiOpen, setAiOpen] = useState(false);
+            const [aiLoading, setAiLoading] = useState(false);
+            const [chat, setChat] = useState([{ role: 'bot', text: 'Merhaba! Ben Sezan TMD. Takıldığın her soruyu bana sorabilirsin! 🚀' }]);
+            const [input, setInput] = useState("");
+            const scrollRef = useRef(null);
+
+            useEffect(() => {
+                if (!auth) return;
+                const initAuth = async () => {
+                try {
+                    if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
+                        await signInWithCustomToken(auth, window.__initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (err) { console.error("Auth başlatılamadı:", err); }
+                };
+                initAuth();
+                const unsubscribe = onAuthStateChanged(auth, setFirebaseUser);
+                return () => unsubscribe();
+            }, []);
+
+            useEffect(() => {
+                if (!firebaseUser || !db) return; 
+                
+                const qAccounts = query(collection(db, 'artifacts', appId, 'public', 'data', 'accounts'));
+                const unsubAccounts = onSnapshot(qAccounts, (s) => {
+                    setAccounts(s.docs.map(d => ({ id: d.id, ...d.data() })));
+                }, (err) => console.error(err));
+
+                const qAnn = query(collection(db, 'artifacts', appId, 'public', 'data', 'announcements'));
+                const unsubAnn = onSnapshot(qAnn, (s) => {
+                    setAnnouncements(s.docs.map(d => ({ id: d.id, ...d.data() })));
+                }, (err) => console.error(err));
+
+                return () => { unsubAccounts(); unsubAnn(); };
+            }, [firebaseUser]);
+
+            useEffect(() => {
+                if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+            }, [chat, aiLoading]);
+
+            useEffect(() => {
+                const handleUnload = () => {
+                if (db && user) {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { isOnline: false }, { merge: true });
+                }
+                };
+                window.addEventListener('beforeunload', handleUnload);
+                return () => window.removeEventListener('beforeunload', handleUnload);
+            }, [user]);
+
+            const getLeaderboard = useMemo(() => {
+                return [...accounts]
+                .filter(a => !a.isSpecial && a.role !== 'admin')
+                .sort((a, b) => (b.points || 0) - (a.points || 0))
+                .slice(0, 10); 
+            }, [accounts]);
+
+            const sortedAnnouncements = useMemo(() => {
+                return [...announcements].sort((a, b) => new Date(b.date) - new Date(a.date));
+            }, [announcements]);
+
+            const handleLogin = async (e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                const n = fd.get('n').trim();
+                const g = fd.get('g'); 
+                const c = fd.get('c').trim();
+                
+                if (!n) {
+                alert("Lütfen bir isim girin!");
+                return;
+                }
+
+                let role = 'öğrenci';
+                let isSpecial = false;
+                let isPro = false;
+                let startingPoints = 0;
+
+                if (c === '1108' || c === '1107') {
+                role = 'admin';
+                isSpecial = true;
+                startingPoints = 99999;
+                } else if (c === '1900' || c === '2000' || c === '3421') {
+                role = 'pro';
+                isPro = true;
+                startingPoints = 500;
+                }
+
+                const found = accounts.find(a => a.name.toLowerCase() === n.toLowerCase());
+                
+                if (found) {
+                    const updatedData = { isOnline: true, role, isSpecial, isPro, code: c };
+                    if (isSpecial) updatedData.points = Math.max(found.points || 0, 99999);
+
+                    if (db) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', found.id), updatedData, { merge: true });
+                    setUser({ ...found, ...updatedData, avatar: found.avatar || 'standard', unlocked: found.unlocked || ['standard'] });
+                    setView('dashboard');
+                } else {
+                    if (c === '1108' || c === '1107') {
+                    const newId = generateId();
+                    const accountData = {
+                        name: n, grade: g, code: c, points: startingPoints, 
+                        avatar: 'king', unlocked: ['standard', 'scientist', 'astronaut', 'ninja', 'wizard', 'robot', 'king'], 
+                        isOnline: true, role: 'admin', isSpecial: true, isPro: false, createdAt: new Date().toISOString()
+                    };
+
+                    if (db) {
+                        try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', newId), accountData); } 
+                        catch(err) { console.error(err); }
+                    } else {
+                        setAccounts(prev => [...prev, { id: newId, ...accountData }]);
+                    }
+                    setUser({ id: newId, ...accountData });
+                    setView('dashboard');
+                    } else {
+                    alert("Kayıt bulunamadı! Yalnızca Yöneticilerin kaydettiği isimler sisteme giriş yapabilir.");
+                    return;
+                    }
+                }
+            };
+
+            const handleLogout = () => {
+                if (db && user) {
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { isOnline: false }, { merge: true });
+                }
+                setUser(null);
+                setView('login');
+                setSelectedCourse(null);
+                setQuiz(null);
+                setGameState('menu');
+            };
+
+            const handleCreateAccount = (e) => {
+                e.preventDefault();
+                if (!db || !firebaseUser) return alert("Veritabanına bağlanılamıyor, lütfen bekleyin.");
+                if (accounts.some(a => a.name.toLowerCase() === newAcc.name.trim().toLowerCase())) return alert("Bu isimde bir öğrenci zaten kayıtlı!");
+
+                const newId = generateId();
+                const accountData = {
+                name: newAcc.name.trim(), grade: newAcc.grade, code: newAcc.code.trim(),
+                points: 0, avatar: 'standard', unlocked: ['standard'], isOnline: false, role: 'öğrenci', isPro: false, isSpecial: false, createdAt: new Date().toISOString()
+                };
+
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', newId), accountData)
+                .then(() => { setNewAcc({ name: '', grade: '5', code: '' }); alert("Öğrenci hesabı eklendi!"); })
+                .catch(err => alert("Hata oluştu."));
+            };
+
+            const handleDeleteAccount = (accId) => {
+                if (window.confirm("Bu hesabı tamamen silmek istediğinize emin misiniz?")) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', accId));
+            };
+
+            const handleCreateAnnouncement = (e) => {
+                e.preventDefault();
+                if (!db || !newAnn.title.trim() || !newAnn.message.trim()) return;
+                const newId = generateId();
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', newId), {
+                    title: newAnn.title, message: newAnn.message, date: new Date().toISOString(), author: user.name
+                }).then(() => setNewAnn({ title: '', message: '' }));
+            };
+
+            const handleDeleteAnnouncement = (id) => {
+                if(window.confirm("Bu duyuruyu silmek istiyor musunuz?")) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', id));
+            };
+
+            // HATA BURADA ÇÖZÜLDÜ! Artık "topic" dışarıdan doğrudan geldiği için "yüklenmedi" hatası vermez.
+            const startQuiz = (topicName, count) => {
+                const courseData = QUESTION_BANK[selectedCourse] || {};
+                let pool = courseData[topicName] || [];
+                
+                if (pool.length === 0) {
+                    pool = [{ q: "Sistemde bu konuya ait soru bulunamadı.", a: "Tamam", w: ["Hata", "Bekle", "Çıkış"], ex: "Sistem güncelleniyor." }];
+                }
+
+                const shuffledPool = shuffleArray(pool);
+                const actualCount = Math.min(count, pool.length);
+                const processedQuestions = shuffledPool.slice(0, actualCount).map(q => ({
+                   ...q, opts: shuffleArray([q.a, ...q.w])
+                }));
+                
+                setQuiz({ current: 0, correct: 0, topic: topicName, questions: processedQuestions });
+                setAnsState({ sel: null, show: false, correct: null });
+            };
+
+            const handleAnswer = (opt) => {
+                if (ansState.show) return;
+                const currentQuestion = quiz.questions[quiz.current];
+                const isCorrect = opt === currentQuestion.a;
+                setAnsState({ sel: opt, show: true, correct: currentQuestion.a });
+                
+                if (isCorrect) updateUserPoints(10);
+                else updateUserPoints(-6);
+
+                setTimeout(() => {
+                const nextCorrect = isCorrect ? quiz.correct + 1 : quiz.correct;
+                if (quiz.current + 1 < quiz.questions.length) {
+                    setQuiz({ ...quiz, current: quiz.current + 1, correct: nextCorrect });
+                    setAnsState({ sel: null, show: false, correct: null });
+                } else {
+                    setAnalysis({ score: ((nextCorrect / quiz.questions.length) * 100).toFixed(0), correct: nextCorrect, total: quiz.questions.length });
+                    setQuiz(null);
+                    setAnsState({ sel: null, show: false, correct: null });
+                }
+                }, 2800);
+            };
+
+            const updateUserPoints = (amount) => {
+                const newPoints = (user.points || 0) + amount;
+                setUser(prev => ({ ...prev, points: newPoints }));
+                if (db && user.id) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { points: newPoints }, { merge: true });
+            };
+
+            const generateMathQuestion = () => {
+                const grade = parseInt(user?.grade || "1");
+                const isAdvanced = grade >= 4;
+                const ops = isAdvanced ? ['+', '-', 'x'] : ['+', '-'];
+                const op = ops[Math.floor(Math.random() * ops.length)];
+                let a = Math.floor(Math.random() * (grade * 10)) + 1;
+                let b = Math.floor(Math.random() * (grade * 10)) + 1;
+                let answer = 0;
+                if (op === '+') answer = a + b;
+                else if (op === '-') { if (b > a) [a, b] = [b, a]; answer = a - b; }
+                else if (op === 'x') { a = Math.floor(Math.random() * 10) + 1; b = Math.floor(Math.random() * 10) + 1; answer = a * b; }
+                let w1 = answer + Math.floor(Math.random() * 5) + 1;
+                let w2 = answer - Math.floor(Math.random() * 5) - 1;
+                let w3 = answer + 10;
+                const opts = shuffleArray([answer, w1, w2, w3]);
+                setCurrentMathQ({ q: `${a} ${op} ${b} = ?`, a: answer, opts });
+            };
+
+            const startGame = () => { setGameState('playing'); setGameScore(0); setTimeLeft(60); generateMathQuestion(); };
+
+            useEffect(() => {
+                let timer = null;
+                if (gameState === 'playing') {
+                timer = setInterval(() => {
+                    setTimeLeft((prev) => {
+                    if (prev <= 1) {
+                        clearInterval(timer);
+                        setGameState('over');
+                        return 0;
+                    }
+                    return prev - 1;
+                    });
+                }, 1000);
+                }
+                return () => clearInterval(timer);
+            }, [gameState]);
+
+            const handleGameAnswer = (opt) => {
+                if (opt === currentMathQ.a) { 
+                    setGameScore(prev => prev + 10); 
+                    updateUserPoints(10); 
+                    generateMathQuestion(); 
+                } else { 
+                    setGameScore(prev => prev - 6); 
+                    updateUserPoints(-6); 
+                }
+            };
+
+            const handleBuyAvatar = (av) => {
+                if (user.points >= av.price) {
+                const newPoints = user.points - av.price;
+                const newUnlocked = [...user.unlocked, av.id];
+                setUser({ ...user, points: newPoints, unlocked: newUnlocked, avatar: av.id });
+                if (db && user.id) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { points: newPoints, unlocked: newUnlocked, avatar: av.id }, { merge: true });
+                } else alert("Yetersiz Yıldız!");
+            };
+
+            const askAi = async () => {
+                if (!input.trim() || aiLoading) return;
+                const userMsg = input;
+                setChat(prev => [...prev, { role: 'user', text: userMsg }]);
+                setInput(""); setAiLoading(true);
+                if (!apiKey) {
+                setTimeout(() => { setChat(prev => [...prev, { role: 'bot', text: "Şu an API anahtarım (API Key) ayarlanmadığı için yanıt veremiyorum." }]); setAiLoading(false); }, 1000); return;
+                }
+                try {
+                let retries = 3; let response;
+                while (retries > 0) {
+                    try {
+                    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: userMsg }] }], systemInstruction: { parts: [{ text: `Sen Sezan TMD Eğitim asistanısın. Öğrenci: ${user?.name}, Sınıf: ${user?.grade}. Sınıf. Eğlenceli ve öğretici cevap ver, emoji kullan.` }] } })
+                    });
+                    if (response.ok) break;
+                    } catch (e) {}
+                    retries--; await new Promise(res => setTimeout(res, 1000));
+                }
+                if (!response || !response.ok) throw new Error("API hatası");
+                const data = await response.json();
+                setChat(prev => [...prev, { role: 'bot', text: data.candidates?.[0]?.content?.parts?.[0]?.text || "Anlamadım." }]);
+                } catch { setChat(prev => [...prev, { role: 'bot', text: "Hata oluştu." }]); } finally { setAiLoading(false); }
+            };
+
+            const curAvatar = AVATARS.find(a => a.id === (user?.avatar || 'standard'));
+
+            // UI EKRANLARI
+            if (view === 'login') return (
+                <div className="min-h-screen bg-[#090d1f] flex items-center justify-center p-4 text-white font-sans relative overflow-hidden">
+                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full filter blur-3xl animate-pulse"></div>
+                <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full filter blur-3xl animate-pulse delay-700"></div>
+
+                <div className="bg-slate-900/80 backdrop-blur-xl border border-white/10 p-8 sm:p-12 rounded-[2.5rem] w-full max-w-md text-center shadow-2xl relative z-10">
+                    <div className="w-20 h-20 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-blue-500/20">
+                    <GraduationCap size={44} className="text-white" />
+                    </div>
+                    <h1 className="text-3xl font-black italic mb-2 tracking-tighter bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent uppercase">SEZAN AKADEMİ</h1>
+                    <p className="text-[10px] font-black tracking-[0.3em] text-white/40 mb-2 uppercase">Öğrenci Giriş Portalı</p>
+                    <p className="text-[10px] text-amber-500 mb-8 uppercase font-bold">Yalnızca kayıtlı öğrenciler girebilir</p>
+                    
+                    <form onSubmit={handleLogin} className="space-y-4 text-left">
+                    <div>
+                        <label className="block text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">İsim</label>
+                        <input name="n" placeholder="Adını yaz..." required className="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none focus:border-blue-500 focus:bg-white/10 transition-all text-sm" />
+                    </div>
+                    <div>
+                        <label className="block text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Sınıf</label>
+                        <select name="g" className="w-full p-4 rounded-2xl bg-slate-800 border border-white/10 outline-none focus:border-blue-500 text-sm">
+                        <option value="1">1. Sınıf</option><option value="2">2. Sınıf</option><option value="3">3. Sınıf</option><option value="4">4. Sınıf</option><option value="5">5. Sınıf</option><option value="6">6. Sınıf</option><option value="7">7. Sınıf</option><option value="8">8. Sınıf</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Giriş Kodu (Varsa)</label>
+                        <input name="c" type="password" placeholder="Şifre" className="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none focus:border-blue-500 focus:bg-white/10 transition-all tracking-widest text-center text-lg" />
+                    </div>
+                    <div className="pt-2">
+                        <button className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 py-4 rounded-2xl font-black uppercase shadow-lg shadow-blue-900/40 transition-all text-sm flex items-center justify-center gap-2">
+                        Sınıfa Gir <ChevronRight size={18}/>
+                        </button>
+                    </div>
+                    </form>
+                </div>
+                </div>
+            );
+
+            const curriculum = getCurriculumForGrade(user?.grade || "5");
+
+            return (
+                <div className="min-h-screen bg-[#070b19] text-white font-sans flex flex-col justify-between">
+                <div>
+                    <header className="p-4 bg-slate-900/60 backdrop-blur-md border-b border-white/5 sticky top-0 z-40">
+                    <div className="max-w-5xl mx-auto flex justify-between items-center">
+                        <div className="flex items-center gap-3 cursor-pointer group" onClick={() => { setView('dashboard'); setSelectedCourse(null); setShowStore(false); setQuiz(null); setAnalysis(null); }}>
+                        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center text-2xl border border-white/10 shadow-lg transition-transform group-hover:scale-105 ${curAvatar?.color}`}>{curAvatar?.emoji}</div>
+                        <div>
+                            <h2 className="font-black italic text-sm tracking-tighter uppercase text-blue-400 flex items-center gap-1.5">
+                            SEZAN AKADEMİ <span className="bg-blue-500/20 text-blue-300 text-[9px] not-italic px-1.5 py-0.5 rounded font-bold">{user?.grade}. Sınıf</span>
+                            </h2>
+                            <p className="text-[10px] font-bold text-white/50 uppercase">
+                            {user?.name} {user?.isPro && <span className="text-blue-400"> (PRO)</span>}
+                            </p>
+                        </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {user?.isSpecial && (
+                            <button onClick={() => setView(view === 'admin' ? 'dashboard' : 'admin')} className="p-2.5 bg-purple-600/20 border border-purple-500/50 text-purple-400 rounded-xl hover:bg-purple-600/40 transition-all flex items-center gap-2 text-xs font-bold" title="Admin Paneli">
+                            <ShieldAlert size={16}/> <span className="hidden md:inline">Yönetim</span>
+                            </button>
+                        )}
+
+                        <button onClick={() => { setView('leaderboard'); setShowStore(false); }} className={`p-2.5 rounded-xl border transition-all flex items-center gap-2 font-bold text-xs ${view === 'leaderboard' ? 'bg-amber-600 border-amber-500 text-slate-900' : 'bg-slate-800 border-white/5 text-amber-400 hover:bg-slate-700'}`}>
+                            <Medal size={18}/> <span className="hidden md:inline">Sıralama</span>
+                        </button>
+
+                        <button onClick={() => { setView('games'); setShowStore(false); }} className={`p-2.5 rounded-xl border transition-all flex items-center gap-2 font-bold text-xs ${view === 'games' ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-slate-800 border-white/5 text-emerald-400 hover:bg-slate-700'}`}>
+                            <Gamepad2 size={18}/> <span className="hidden md:inline">Oyunlar</span>
+                        </button>
+
+                        <button onClick={() => { setShowStore(!showStore); setView('dashboard'); }} className={`p-2.5 rounded-xl border transition-all ${showStore ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-800 border-white/5 text-white/70 hover:bg-slate-700'}`} title="Karakter Mağazası">
+                            <ShoppingBag size={18}/>
+                        </button>
+
+                        <button onClick={() => { setView('info'); setShowStore(false); }} className={`p-2.5 rounded-xl border transition-all ${view === 'info' ? 'bg-blue-600 border-blue-500 text-white' : 'bg-slate-800 border-white/5 text-white/70 hover:bg-slate-700'}`} title="Hakkında">
+                            <Info size={18}/>
+                        </button>
+                        
+                        <div className="bg-amber-500/10 px-3 py-2 rounded-xl border border-amber-500/20 hidden md:flex items-center gap-1.5">
+                            <Star size={14} className="text-amber-500 fill-amber-500 animate-pulse"/>
+                            <span className="font-black text-amber-400 text-sm tracking-tight">{user?.isSpecial ? 'Sınırsız' : user?.points}</span>
+                        </div>
+
+                        <button onClick={handleLogout} className="p-2.5 bg-slate-800 border border-white/5 rounded-xl text-white/60 hover:text-red-400 hover:bg-red-500/10 transition-all">
+                            <LogOut size={18}/>
+                        </button>
+                        </div>
+                    </div>
+                    </header>
+
+                    <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-24">
+                    {view === 'admin' && user?.isSpecial ? (
+                        <div className="animate-in fade-in slide-in-from-top-4 duration-300">
+                        <div className="mb-8 border-b border-white/10 pb-6">
+                            <h2 className="text-3xl font-black italic uppercase tracking-tighter text-purple-400 flex items-center gap-3">
+                            <ShieldAlert size={32}/> YÖNETİM PANELİ
+                            </h2>
+                            <p className="text-xs text-white/40 font-bold uppercase tracking-wider mt-1">Sistemi ve Öğrencileri Yönet</p>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-6 mb-6">
+                            {/* KULLANICI EKLEME */}
+                            <div className="bg-slate-900/80 border border-purple-500/20 p-6 rounded-3xl h-fit">
+                                <h3 className="font-bold text-sm text-white mb-4 flex items-center gap-2"><Plus size={16} className="text-purple-400"/> Yeni Öğrenci Ekle</h3>
+                                <form onSubmit={handleCreateAccount} className="space-y-4">
+                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Ad Soyad</label><input value={newAcc.name} onChange={e=>setNewAcc({...newAcc, name: e.target.value})} required placeholder="Örn: Ayşe Yılmaz" className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-purple-500" /></div>
+                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Sınıf Seviyesi</label><select value={newAcc.grade} onChange={e=>setNewAcc({...newAcc, grade: e.target.value})} className="w-full p-3 rounded-xl bg-slate-800 border border-white/10 outline-none text-xs focus:border-purple-500"><option value="1">1. Sınıf</option><option value="2">2. Sınıf</option><option value="3">3. Sınıf</option><option value="4">4. Sınıf</option><option value="5">5. Sınıf</option><option value="6">6. Sınıf</option><option value="7">7. Sınıf</option><option value="8">8. Sınıf</option></select></div>
+                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Giriş Kodu (Şifre)</label><input value={newAcc.code} onChange={e=>setNewAcc({...newAcc, code: e.target.value})} placeholder="İsteğe Bağlı" className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-purple-500" /></div>
+                                    <button className="w-full bg-purple-600 hover:bg-purple-500 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg shadow-purple-900/20">Öğrenci Oluştur</button>
+                                </form>
+                            </div>
+
+                            {/* KULLANICI LİSTESİ */}
+                            <div className="bg-slate-900/80 border border-white/10 p-6 rounded-3xl flex flex-col h-full min-h-[300px]">
+                                <h3 className="font-bold text-sm text-white mb-4 flex items-center justify-between"><span className="flex items-center gap-2"><Users size={16} className="text-blue-400"/> Sistemdeki Kişiler ({accounts.length})</span><span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20">Canlı</span></h3>
+                                <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar max-h-[300px]">
+                                    {accounts.length === 0 ? <p className="text-white/40 text-xs text-center py-10">Henüz kayıtlı kimse bulunmuyor.</p> : null}
+                                    {accounts.map(acc => (
+                                    <div key={acc.id} className="bg-slate-950 p-4 rounded-xl border border-white/5 flex items-center justify-between group hover:border-white/10 transition-all">
+                                        <div className="flex items-center gap-4">
+                                        <div className="relative flex h-3 w-3" title={acc.isOnline ? "Çevrimiçi" : "Çevrimdışı"}>
+                                            {acc.isOnline && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>}
+                                            <span className={`relative inline-flex rounded-full h-3 w-3 ${acc.isOnline ? 'bg-emerald-500' : 'bg-slate-600'}`}></span>
+                                        </div>
+                                        <div>
+                                            <h4 className="font-bold text-sm text-white flex items-center gap-1">{acc.name} {acc.isSpecial ? <ShieldAlert size={12} className="text-amber-500"/> : acc.isPro ? <Zap size={12} className="text-blue-400"/> : null}</h4>
+                                            <p className="text-[10px] text-white/50 uppercase tracking-widest">{acc.grade}. Sınıf • Şifre: {acc.code || 'Yok'}</p>
+                                        </div>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                        <span className="text-amber-400 font-bold text-xs hidden sm:flex items-center gap-1"><Star size={12}/> {acc.isSpecial ? 'Sınırsız' : acc.points}</span>
+                                        <button onClick={() => handleDeleteAccount(acc.id)} className="text-white/20 hover:text-red-500 p-2 rounded-lg hover:bg-white/5 transition-all"><X size={16} /></button>
+                                        </div>
+                                    </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* DUYURU YÖNETİMİ */}
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div className="bg-slate-900/80 border border-blue-500/20 p-6 rounded-3xl h-fit">
+                                <h3 className="font-bold text-sm text-white mb-4 flex items-center gap-2"><Megaphone size={16} className="text-blue-400"/> Tüm Öğrencilere Duyuru Ekle</h3>
+                                <form onSubmit={handleCreateAnnouncement} className="space-y-4">
+                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Duyuru Başlığı</label><input value={newAnn.title} onChange={e=>setNewAnn({...newAnn, title: e.target.value})} required placeholder="Örn: Yarın Yeni Testler Ekleniyor!" className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-blue-500" /></div>
+                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Duyuru İçeriği</label><textarea value={newAnn.message} onChange={e=>setNewAnn({...newAnn, message: e.target.value})} required placeholder="Duyuru metnini buraya yazın..." className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-blue-500 h-24 custom-scrollbar"></textarea></div>
+                                    <button className="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg shadow-blue-900/20">Duyuruyu Yayınla</button>
+                                </form>
+                            </div>
+                            <div className="bg-slate-900/80 border border-white/10 p-6 rounded-3xl flex flex-col h-full min-h-[250px]">
+                                <h3 className="font-bold text-sm text-white mb-4 flex items-center justify-between"><span className="flex items-center gap-2">Sistemdeki Duyurular ({announcements.length})</span></h3>
+                                <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar max-h-[250px]">
+                                    {sortedAnnouncements.length === 0 ? <p className="text-white/40 text-xs text-center py-10">Hiç duyuru yok.</p> : null}
+                                    {sortedAnnouncements.map(ann => (
+                                    <div key={ann.id} className="bg-slate-950 p-4 rounded-xl border border-white/5 flex items-start justify-between group">
+                                        <div>
+                                            <h4 className="font-bold text-white text-xs">{ann.title}</h4>
+                                            <p className="text-[10px] text-white/50 mt-1 line-clamp-2">{ann.message}</p>
+                                        </div>
+                                        <button onClick={() => handleDeleteAnnouncement(ann.id)} className="text-white/20 hover:text-red-500 p-2 rounded-lg hover:bg-white/5 transition-all"><Trash2 size={16} /></button>
+                                    </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        </div>
+                    ) : view === 'leaderboard' ? (
+                        <div className="max-w-2xl mx-auto py-6 animate-in fade-in slide-in-from-bottom-4">
+                        <div className="text-center mb-10">
+                            <Trophy size={56} className="text-amber-400 mx-auto mb-4 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]" />
+                            <h2 className="text-3xl font-black italic uppercase tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-amber-200">Liderlik Tablosu</h2>
+                            <p className="text-xs text-white/50 font-bold uppercase tracking-widest mt-2">En Çok Yıldız Kazanan Öğrenciler</p>
+                        </div>
+                        <div className="space-y-3">
+                            {getLeaderboard.map((l, idx) => (
+                                <div key={l.id} className={`p-5 rounded-[1.5rem] flex items-center justify-between border transition-all ${l.isPro ? 'bg-blue-500/10 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]' : 'bg-slate-900 border-white/10'}`}>
+                                <div className="flex items-center gap-4">
+                                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm shadow-inner ${idx === 0 && l.points > 0 ? 'bg-amber-400 text-slate-900 shadow-amber-200' : 'bg-slate-800 text-white'}`}>{idx + 1}</div>
+                                    <div>
+                                    <h4 className="font-bold text-white flex items-center gap-2">{l.name} {l.isPro && <Zap size={14} className="text-blue-400"/>}</h4>
+                                    <p className="text-[10px] text-white/40 uppercase font-bold">{l.isPro ? 'PRO ÖĞRENCİ' : `${l.grade}. Sınıf Öğrencisi`}</p>
+                                    </div>
+                                </div>
+                                <div className={`font-black flex items-center gap-1.5 text-lg ${l.isPro ? 'text-blue-400' : 'text-white'}`}>
+                                    {l.points} <Star size={16} className={l.isPro ? "fill-blue-400" : "fill-amber-500"}/>
+                                </div>
+                                </div>
+                            ))}
+                            {getLeaderboard.length === 0 && <p className="text-center text-white/40 text-sm mt-10">Henüz kimse giriş yapmadı veya puan kazanamadı.</p>}
+                        </div>
+                        </div>
+                    ) : view === 'info' ? (
+                        <div className="max-w-md mx-auto text-center py-6 animate-in fade-in zoom-in-95">
+                        <h2 className="text-3xl font-black italic mb-8 uppercase text-blue-400 tracking-tighter">Ekibimiz</h2>
+                        <div className="bg-slate-900/80 border border-white/10 p-8 rounded-[2.5rem] space-y-8 shadow-2xl relative overflow-hidden">
+                            <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-600/10 rounded-full blur-2xl"></div>
+                            <div className="relative z-10"><h3 className="text-[10px] text-blue-400 font-black uppercase tracking-[0.2em] mb-2">Yönetim</h3><p className="font-bold text-white text-lg">Yusuf T.<br/>Selim K.</p></div>
+                            <div className="relative z-10"><h3 className="text-[10px] text-emerald-400 font-black uppercase tracking-[0.2em] mb-2">Destek Ekip</h3><p className="font-bold text-white text-lg">Funda K.<br/>Görkem</p></div>
+                            <div className="relative z-10"><h3 className="text-[10px] text-purple-400 font-black uppercase tracking-[0.2em] mb-2">Tasarım</h3><p className="font-bold text-white text-lg">Yusuf T.<br/>Selim K.<br/>Görkem</p></div>
+                            <div className="pt-6 border-t border-white/10 mt-6 relative z-10"><p className="text-sm font-black italic text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400 tracking-wider">Sezan Studios Sunar..</p></div>
+                        </div>
+                        </div>
+                    ) : view === 'games' ? (
+                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+                        {gameState === 'menu' && (
+                            <div className="text-center py-10 max-w-lg mx-auto">
+                            <div className="w-24 h-24 bg-emerald-500/20 rounded-3xl mx-auto flex items-center justify-center mb-6 border-2 border-emerald-500/30"><Gamepad2 size={48} className="text-emerald-400" /></div>
+                            <h2 className="text-4xl font-black italic uppercase tracking-tighter text-emerald-400 mb-2">OYUN SALONU</h2>
+                            <p className="text-white/60 text-sm mb-10">Sınıf seviyene uygun eğitim oyunları oynayarak eğlen ve yıldız kazan!</p>
+                            <div className="bg-slate-900 border border-white/10 p-6 rounded-3xl text-left hover:border-emerald-500/30 transition-all cursor-pointer group" onClick={startGame}>
+                                <h3 className="font-bold text-lg text-white mb-2 group-hover:text-emerald-400">🚀 Hızlı Matematik</h3>
+                                <p className="text-xs text-white/50 mb-4">Ekrana gelen rastgele işlemleri 60 saniye içinde çözebildiğin kadar hızlı çöz! <br/> <strong className="text-red-400">DİKKAT: Yanlış cevaplarda -6 Puan silinir.</strong></p>
+                                <button className="w-full bg-emerald-600 py-3 rounded-xl font-bold uppercase text-xs">Oyuna Başla</button>
+                            </div>
+                            </div>
+                        )}
+                        {gameState === 'playing' && currentMathQ && (
+                            <div className="max-w-md mx-auto bg-slate-900 border border-white/10 rounded-[3rem] p-8 text-center relative overflow-hidden shadow-2xl">
+                            <div className="absolute top-0 left-0 w-full h-1.5 bg-white/5"><div className="h-full bg-emerald-500 transition-all duration-1000" style={{width: `${(timeLeft/60)*100}%`}}></div></div>
+                            <div className="flex justify-between items-center mb-10 mt-2">
+                                <div className="flex items-center gap-2 text-amber-400 font-bold bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20"><Award size={16}/> Skor: {gameScore}</div>
+                                <div className={`flex items-center gap-2 font-bold bg-white/5 px-3 py-1.5 rounded-xl border border-white/10 ${timeLeft <= 10 ? 'text-red-500 animate-pulse border-red-500/50' : 'text-white'}`}><Timer size={16}/> {timeLeft}s</div>
+                            </div>
+                            <h3 className="text-5xl font-black mb-12 text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400">{currentMathQ.q}</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                {currentMathQ.opts.map((opt, i) => (
+                                <button key={i} onClick={() => handleGameAnswer(opt)} className="bg-slate-800 hover:bg-emerald-600 py-6 rounded-2xl text-2xl font-black transition-all active:scale-95 border border-white/5 hover:border-emerald-400">{opt}</button>
+                                ))}
+                            </div>
+                            </div>
+                        )}
+                        {gameState === 'over' && (
+                            <div className="max-w-md mx-auto text-center py-10 animate-in zoom-in-95">
+                            <Trophy size={64} className="text-emerald-500 mx-auto mb-6" />
+                            <h2 className="text-4xl font-black italic uppercase tracking-tighter text-white mb-2">SÜRE BİTTİ!</h2>
+                            <div className="bg-slate-900 border border-white/10 rounded-3xl p-6 mb-8 mt-4 flex justify-around">
+                                <div><p className="text-[10px] text-white/40 uppercase font-bold mb-1">Hesabına Yansıyan (Net)</p><p className={`text-3xl font-black ${gameScore >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>{gameScore >= 0 ? `+${gameScore}` : gameScore}</p></div>
+                            </div>
+                            <div className="flex gap-3">
+                                <button onClick={() => setGameState('menu')} className="flex-1 bg-white/5 hover:bg-white/10 py-4 rounded-2xl font-bold uppercase text-xs">Menüye Dön</button>
+                                <button onClick={startGame} className="flex-1 bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-bold uppercase text-xs">Tekrar Oyna</button>
+                            </div>
+                            </div>
+                        )}
+                        </div>
+                    ) : showStore ? (
+                        <div className="animate-in fade-in duration-300">
+                        <div className="flex items-center justify-between mb-8">
+                            <div><h2 className="text-2xl sm:text-3xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-300 uppercase tracking-tighter">KARAKTER DOLABI</h2></div>
+                            <button onClick={() => setShowStore(false)} className="p-2.5 bg-slate-800 border border-white/10 rounded-full hover:bg-slate-700 transition-colors"><X size={18}/></button>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            {AVATARS.map(av => {
+                            const isUnlocked = user?.unlocked?.includes(av.id);
+                            const isEquipped = user?.avatar === av.id;
+                            const canAfford = user?.points >= av.price;
+                            return (
+                                <div key={av.id} className={`p-5 rounded-3xl bg-slate-900/60 border transition-all text-center flex flex-col justify-between ${isEquipped ? 'border-blue-500 bg-blue-500/5' : 'border-white/5'}`}>
+                                    <div><div className={`w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center text-3xl shadow-lg ${av.color}`}>{av.emoji}</div><h4 className="font-black text-sm mb-1">{av.label}</h4><p className="text-[10px] text-white/40 uppercase mb-4">{av.price === 0 ? 'Bedava' : `${av.price} Yıldız`}</p></div>
+                                    {isUnlocked ? <button onClick={() => setUser({...user, avatar: av.id})} className={`w-full py-2.5 rounded-xl text-xs font-black uppercase ${isEquipped ? 'bg-blue-600 text-white' : 'bg-slate-800 text-white/70'}`}>{isEquipped ? 'Kuşanıldı' : 'Kuşan'}</button> : <button onClick={() => handleBuyAvatar(av)} disabled={!canAfford} className={`w-full py-2.5 rounded-xl text-xs font-black uppercase flex items-center justify-center gap-1 ${canAfford ? 'bg-amber-500 text-slate-950' : 'bg-slate-800/50 text-white/20'}`}><Star size={12} className={canAfford ? "fill-slate-950" : "fill-white/10"} /> {av.price} Aç</button>}
+                                </div>
+                            );
+                            })}
+                        </div>
+                        </div>
+                    ) : analysis ? (
+                        <div className="max-w-md mx-auto py-8 text-center animate-in zoom-in-95 duration-200">
+                        <Trophy size={48} className="text-amber-400 mx-auto mb-6" />
+                        <h2 className="text-3xl font-black italic mb-2 uppercase text-amber-400">Tebrikler!</h2>
+                        <div className="grid grid-cols-2 gap-4 mb-8">
+                            <div className="bg-slate-900/80 p-5 rounded-2xl border border-white/5"><p className="text-[10px] text-white/40 font-bold mb-1 uppercase">DOĞRU CEVAP</p><p className="text-2xl font-black text-amber-400 flex items-center justify-center gap-1">{analysis.correct} / {analysis.total}</p></div>
+                            <div className="bg-slate-900/80 p-5 rounded-2xl border border-white/5"><p className="text-[10px] text-white/40 font-bold mb-1 uppercase">BAŞARI</p><p className="text-2xl font-black text-blue-400">%{analysis.score}</p></div>
+                        </div>
+                        <button onClick={() => {setAnalysis(null); setSelectedCourse(null); setSelectedTopic(null);}} className="w-full bg-blue-600 py-4 rounded-2xl font-black uppercase shadow-xl transition-all">Derslere Dön</button>
+                        </div>
+                    ) : quiz ? (
+                        <div className="max-w-2xl mx-auto py-2">
+                        <div className="bg-slate-900/80 backdrop-blur-md p-6 sm:p-10 rounded-[2.5rem] border border-white/10 relative overflow-hidden shadow-2xl">
+                            <div className="absolute top-0 left-0 h-1.5 bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500" style={{width: `${((quiz.current + 1) / quiz.questions.length) * 100}%`}}></div>
+                            <div className="flex justify-between items-center mb-8 pt-2"><span className="bg-blue-500/20 text-blue-300 text-[10px] font-black px-3 py-1 rounded-full uppercase">Soru {quiz.current + 1} / {quiz.questions.length}</span><span className="text-xs text-white/40 font-bold uppercase">{selectedTopic}</span></div>
+                            <h3 className="text-lg sm:text-xl font-bold leading-relaxed text-white mb-8">{quiz.questions[quiz.current].q}</h3>
+                            <div className="space-y-3 mb-6">
+                                {quiz.questions[quiz.current].opts.map((opt, idx) => {
+                                let btnStyle = "bg-white/5 border-white/10 text-white/80"; let icon = <HelpCircle className="w-5 h-5 opacity-40" />;
+                                if (ansState.show) {
+                                    if (opt === ansState.correct) { btnStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-300"; icon = <CheckCircle2 className="w-5 h-5 text-emerald-400" />; } 
+                                    else if (opt === ansState.sel) { btnStyle = "bg-red-500/20 border-red-500 text-red-300"; icon = <XCircle className="w-5 h-5 text-red-400" />; } else { btnStyle = "opacity-40"; icon = null; }
+                                }
+                                return (<button key={idx} onClick={() => handleAnswer(opt)} disabled={ansState.show} className={`w-full p-4 rounded-xl border text-left flex items-center justify-between transition-all duration-200 text-sm font-semibold ${btnStyle}`}><span>{opt}</span>{icon}</button>);
+                                })}
+                            </div>
+                            {ansState.show && (<div className="p-4 bg-blue-950/40 border border-blue-500/20 rounded-2xl animate-in fade-in slide-in-from-bottom-2"><div className="flex gap-2 items-center text-blue-400 font-bold text-xs uppercase mb-1"><Sparkles size={14} /> İpucu</div><p className="text-xs text-white/70">{quiz.questions[quiz.current].ex}</p></div>)}
+                        </div>
+                        </div>
+                    ) : selectedCourse ? (
+                        <div className="animate-in fade-in duration-300">
+                        <button onClick={() => { setSelectedCourse(null); setSelectedTopic(null); }} className="flex items-center gap-2 text-xs font-bold text-white/40 hover:text-white mb-6 uppercase"><ArrowLeft size={16}/> Derslere Dön</button>
+                        <div className="flex items-center gap-4 mb-8"><div className={`p-4 rounded-2xl bg-slate-900 border border-white/10 ${curriculum[selectedCourse]?.color.split(' ')[0]}`}>{curriculum[selectedCourse]?.icon}</div><div><h2 className="text-3xl font-black italic uppercase text-white">{selectedCourse}</h2><p className="text-xs text-white/40 uppercase font-bold">Çalışmak istediğin konuyu seç</p></div></div>
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {curriculum[selectedCourse]?.topics.map((topic, index) => (
+                            <div key={index} className="bg-slate-900/60 border border-white/5 p-6 rounded-3xl flex flex-col justify-between h-full min-h-[160px] group hover:border-blue-500/30 transition-all">
+                                <div><h3 className="font-bold text-lg text-white mb-1">{topic}</h3><p className="text-[10px] text-white/30 uppercase font-bold mb-4 flex items-center gap-1"><LayoutList size={10}/> 5 Soru</p></div>
+                                <div className="flex gap-2 mt-2">
+                                <button onClick={() => { setSelectedTopic(topic); startQuiz(topic, 3); }} className="flex-1 bg-white/5 hover:bg-white/10 py-3 rounded-xl font-bold text-[10px] uppercase">3 Soru Çöz</button>
+                                <button onClick={() => { setSelectedTopic(topic); startQuiz(topic, 5); }} className="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold text-[10px] uppercase flex items-center justify-center gap-1.5"><Play size={10} className="fill-white" /> Hepsini Çöz</button>
+                                </div>
+                            </div>
+                            ))}
+                        </div>
+                        </div>
+                    ) : (
+                        <div className="animate-in fade-in duration-300">
+                        <div className="mb-8"><h2 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter">Hoş Geldin, {user?.name.split(' ')[0]}!</h2><p className="text-xs text-white/40 font-bold uppercase tracking-wider">{user?.grade}. Sınıf Dersleri</p></div>
+                        
+                        {/* DUYURU PANOSU (HERKES GÖRÜR) */}
+                        {sortedAnnouncements.length > 0 && (
+                            <div className="mb-8 bg-blue-900/20 border border-blue-500/30 p-6 rounded-[2rem] relative overflow-hidden">
+                                <div className="flex items-center gap-2 text-blue-400 mb-4 font-black uppercase text-sm">
+                                   <Megaphone size={18} /> GÜNCEL DUYURULAR
+                                </div>
+                                <div className="space-y-3">
+                                   {sortedAnnouncements.map(ann => (
+                                       <div key={ann.id} className="bg-slate-900/80 p-4 rounded-xl border border-blue-500/10">
+                                           <h4 className="font-bold text-white text-sm">{ann.title}</h4>
+                                           <p className="text-xs text-white/70 mt-1.5 leading-relaxed">{ann.message}</p>
+                                           <p className="text-[9px] text-white/30 mt-3 text-right uppercase tracking-wider font-bold">{new Date(ann.date).toLocaleDateString('tr-TR')} - {ann.author}</p>
+                                       </div>
+                                   ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid sm:grid-cols-2 gap-4">
+                            {Object.entries(curriculum).map(([courseName, item]) => (
+                            <div key={courseName} onClick={() => setSelectedCourse(courseName)} className={`p-6 rounded-[2rem] border bg-slate-900/40 cursor-pointer flex items-center justify-between group ${item.color}`}>
+                                <div className="flex items-center gap-4"><div className="p-4 rounded-2xl bg-slate-950/60 border border-white/5">{item.icon}</div><div><h3 className="font-black italic text-lg uppercase tracking-tight">{courseName}</h3><p className="text-xs opacity-60 font-semibold">{item.topics.length} Konu Aktif</p></div></div><ChevronRight className="w-5 h-5 opacity-40 group-hover:translate-x-1 transition-transform" />
+                            </div>
+                            ))}
+                        </div>
+                        </div>
+                    )}
+                    </main>
+                </div>
+
+                {/* ASİSTAN */}
+                <div className="fixed bottom-4 right-4 z-50">
+                    {!aiOpen ? (
+                    <button onClick={() => setAiOpen(true)} className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm px-5 py-4 rounded-2xl shadow-2xl hover:scale-105 transition-all"><Bot size={20} className="animate-pulse" /><span className="hidden sm:inline">Sezan TMD</span></button>
+                    ) : (
+                    <div className="w-[320px] sm:w-[360px] h-[450px] bg-slate-900 border border-white/10 rounded-[2rem] shadow-2xl overflow-hidden flex flex-col justify-between animate-in slide-in-from-bottom-5">
+                        <div className="p-4 bg-slate-950 border-b border-white/5 flex items-center justify-between">
+                        <div className="flex items-center gap-2"><div className="w-8 h-8 bg-blue-600/20 text-blue-400 rounded-lg flex items-center justify-center"><Bot size={18} /></div><div><h4 className="font-black text-xs text-blue-400 uppercase tracking-wider">Sezan TMD Asistanı</h4><p className="text-[9px] text-emerald-400 font-bold flex items-center gap-1"><span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span> Çevrimiçi</p></div></div>
+                        <button onClick={() => setAiOpen(false)} className="p-1 text-white/50 hover:text-white transition-all"><X size={16}/></button>
+                        </div>
+                        <div ref={scrollRef} className="flex-1 p-4 overflow-y-auto space-y-3 text-xs custom-scrollbar">
+                        {chat.map((msg, i) => (<div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] p-3 rounded-xl leading-relaxed ${msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white/5 text-white/80 rounded-bl-none border border-white/5'}`}>{msg.text}</div></div>))}
+                        {aiLoading && <div className="flex justify-start"><div className="bg-white/5 p-3 rounded-xl rounded-bl-none border flex items-center gap-2"><span className="w-1.5 h-1.5 bg-white/40 rounded-full animate-bounce"></span><span className="w-1.5 h-1.5 bg-white/40 rounded-full animate-bounce delay-150"></span><span className="w-1.5 h-1.5 bg-white/40 rounded-full animate-bounce delay-300"></span></div></div>}
+                        </div>
+                        <div className="p-3 bg-slate-950 border-t border-white/5 flex gap-2">
+                        <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' ? askAi() : null} placeholder="Soru sor..." className="flex-1 p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-blue-500 text-xs text-white" />
+                        <button onClick={askAi} disabled={aiLoading || !input.trim()} className="p-3 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded-xl"><Send size={14}/></button>
+                        </div>
+                    </div>
+                    )}
+                </div>
+                </div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
