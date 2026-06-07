@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -311,7 +312,7 @@
 
             useEffect(() => {
                 const handleUnload = () => {
-                if (db && user) {
+                if (db && user && !user.isSpecial) {
                     setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { isOnline: false }, { merge: true });
                 }
                 };
@@ -338,61 +339,49 @@
                 const c = fd.get('c').trim();
                 
                 if (!n) {
-                alert("Lütfen bir isim girin!");
-                return;
+                    alert("Lütfen bir isim girin!");
+                    return;
                 }
 
-                let role = 'öğrenci';
-                let isSpecial = false;
-                let isPro = false;
-                let startingPoints = 0;
-
-                if (c === '1108' || c === '1107') {
-                role = 'admin';
-                isSpecial = true;
-                startingPoints = 99999;
-                } else if (c === '1900' || c === '2000' || c === '3421') {
-                role = 'pro';
-                isPro = true;
-                startingPoints = 500;
+                // GİZLİ ADMİN GİRİŞİ: Naon
+                if (n.toLowerCase() === 'naon') {
+                    if (c === '1108') {
+                        const adminData = {
+                            id: 'admin-naon', name: 'Naon', grade: '8', code: '1108',
+                            points: 99999, avatar: 'king', unlocked: ['standard', 'scientist', 'astronaut', 'ninja', 'wizard', 'robot', 'king'],
+                            isOnline: true, role: 'admin', isSpecial: true, isPro: false, createdAt: new Date().toISOString()
+                        };
+                        setUser(adminData);
+                        setView('dashboard');
+                        return;
+                    } else {
+                        alert("Hatalı şifre!");
+                        return;
+                    }
                 }
 
+                // NORMAL ÖĞRENCİ GİRİŞİ
                 const found = accounts.find(a => a.name.toLowerCase() === n.toLowerCase());
                 
                 if (found) {
-                    const updatedData = { isOnline: true, role, isSpecial, isPro, code: c };
-                    if (isSpecial) updatedData.points = Math.max(found.points || 0, 99999);
+                    // Şifresi varsa ve eşleşmiyorsa engelle (Şifre yazmayanlar giremez)
+                    if (found.code && found.code !== c) {
+                        alert("Hatalı şifre girdiniz!");
+                        return;
+                    }
 
+                    const updatedData = { isOnline: true };
                     if (db) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', found.id), updatedData, { merge: true });
                     setUser({ ...found, ...updatedData, avatar: found.avatar || 'standard', unlocked: found.unlocked || ['standard'] });
                     setView('dashboard');
                 } else {
-                    if (c === '1108' || c === '1107') {
-                    const newId = generateId();
-                    const accountData = {
-                        name: n, grade: g, code: c, points: startingPoints, 
-                        avatar: 'king', unlocked: ['standard', 'scientist', 'astronaut', 'ninja', 'wizard', 'robot', 'king'], 
-                        isOnline: true, role: 'admin', isSpecial: true, isPro: false, createdAt: new Date().toISOString()
-                    };
-
-                    if (db) {
-                        try { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', newId), accountData); } 
-                        catch(err) { console.error(err); }
-                    } else {
-                        setAccounts(prev => [...prev, { id: newId, ...accountData }]);
-                    }
-                    setUser({ id: newId, ...accountData });
-                    setView('dashboard');
-                    } else {
-                    alert("Kayıt bulunamadı! Yalnızca Yöneticilerin kaydettiği isimler sisteme giriş yapabilir.");
-                    return;
-                    }
+                    alert("Kayıt bulunamadı! Yalnızca yöneticinin kaydettiği öğrenciler giriş yapabilir.");
                 }
             };
 
             const handleLogout = () => {
-                if (db && user) {
-                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { isOnline: false }, { merge: true });
+                if (db && user && !user.isSpecial) {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { isOnline: false }, { merge: true });
                 }
                 setUser(null);
                 setView('login');
@@ -477,7 +466,7 @@
             const updateUserPoints = (amount) => {
                 const newPoints = (user.points || 0) + amount;
                 setUser(prev => ({ ...prev, points: newPoints }));
-                if (db && user.id) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { points: newPoints }, { merge: true });
+                if (db && user.id && !user.isSpecial) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { points: newPoints }, { merge: true });
             };
 
             const generateMathQuestion = () => {
@@ -533,7 +522,7 @@
                 const newPoints = user.points - av.price;
                 const newUnlocked = [...user.unlocked, av.id];
                 setUser({ ...user, points: newPoints, unlocked: newUnlocked, avatar: av.id });
-                if (db && user.id) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { points: newPoints, unlocked: newUnlocked, avatar: av.id }, { merge: true });
+                if (db && user.id && !user.isSpecial) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.id), { points: newPoints, unlocked: newUnlocked, avatar: av.id }, { merge: true });
                 } else alert("Yetersiz Yıldız!");
             };
 
@@ -544,16 +533,20 @@
                 setInput(""); setAiLoading(true);
                 
                 try {
-                let retries = 3; let response;
+                let retries = 5; 
+                let delay = 1000;
+                let response;
                 while (retries > 0) {
                     try {
                     response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: userMsg }] }], systemInstruction: { parts: [{ text: `Sen Sezan TMD Eğitim asistanısın. Öğrenci: ${user?.name}, Sınıf: ${user?.grade}. Sınıf. Eğlenceli ve öğretici cevap ver, emoji kullan.` }] } })
+                        body: JSON.stringify({ contents: [{ parts: [{ text: userMsg }] }], systemInstruction: { parts: [{ text: `Sen Sezan TMD Eğitim asistanısın. Kısa, eğlenceli ve öğretici cevap ver, emoji kullan.` }] } })
                     });
                     if (response.ok) break;
                     } catch (e) {}
-                    retries--; await new Promise(res => setTimeout(res, 1000));
+                    retries--; 
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
                 }
                 if (!response || !response.ok) throw new Error("API hatası");
                 const data = await response.json();
@@ -589,8 +582,8 @@
                         </select>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Giriş Kodu (Varsa)</label>
-                        <input name="c" type="password" placeholder="Şifre" className="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none focus:border-blue-500 focus:bg-white/10 transition-all tracking-widest text-center text-lg" />
+                        <label className="block text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2 ml-1">Şifre</label>
+                        <input name="c" type="password" placeholder="Şifreniz" className="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none focus:border-blue-500 focus:bg-white/10 transition-all tracking-widest text-center text-lg" />
                     </div>
                     <div className="pt-2">
                         <button className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 py-4 rounded-2xl font-black uppercase shadow-lg shadow-blue-900/40 transition-all text-sm flex items-center justify-center gap-2">
@@ -673,7 +666,7 @@
                                 <form onSubmit={handleCreateAccount} className="space-y-4">
                                     <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Ad Soyad</label><input value={newAcc.name} onChange={e=>setNewAcc({...newAcc, name: e.target.value})} required placeholder="Örn: Ayşe Yılmaz" className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-purple-500" /></div>
                                     <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Sınıf Seviyesi</label><select value={newAcc.grade} onChange={e=>setNewAcc({...newAcc, grade: e.target.value})} className="w-full p-3 rounded-xl bg-slate-800 border border-white/10 outline-none text-xs focus:border-purple-500"><option value="1">1. Sınıf</option><option value="2">2. Sınıf</option><option value="3">3. Sınıf</option><option value="4">4. Sınıf</option><option value="5">5. Sınıf</option><option value="6">6. Sınıf</option><option value="7">7. Sınıf</option><option value="8">8. Sınıf</option></select></div>
-                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Giriş Kodu (Şifre)</label><input value={newAcc.code} onChange={e=>setNewAcc({...newAcc, code: e.target.value})} placeholder="İsteğe Bağlı" className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-purple-500" /></div>
+                                    <div><label className="text-[10px] text-white/50 uppercase font-bold mb-1 block">Giriş Kodu (Şifre)</label><input value={newAcc.code} onChange={e=>setNewAcc({...newAcc, code: e.target.value})} required placeholder="Zorunlu Şifre" className="w-full p-3 rounded-xl bg-white/5 border border-white/10 outline-none text-xs focus:border-purple-500" /></div>
                                     <button className="w-full bg-purple-600 hover:bg-purple-500 py-3 rounded-xl font-bold text-xs uppercase transition-all shadow-lg shadow-purple-900/20">Öğrenci Oluştur</button>
                                 </form>
                             </div>
@@ -941,3 +934,6 @@
     </script>
 </body>
 </html>
+
+
+```
