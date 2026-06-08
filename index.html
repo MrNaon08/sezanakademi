@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -335,7 +335,7 @@
                 e.preventDefault();
                 const fd = new FormData(e.currentTarget);
                 const n = fd.get('n').trim();
-                const g = fd.get('g'); 
+                const g = fd.get('g'); // Kullanıcının listeden seçtiği sınıf!
                 const c = fd.get('c').trim();
                 
                 if (!n) {
@@ -347,7 +347,7 @@
                 if (n.toLowerCase() === 'naon') {
                     if (c === '1108') {
                         const adminData = {
-                            id: 'admin-naon', name: 'Naon', grade: '8', code: '1108',
+                            id: 'admin-naon', name: 'Naon', grade: g, code: '1108', // Girdiğinde seçtiği sınıfa göre yüklenir
                             points: 99999, avatar: 'king', unlocked: ['standard', 'scientist', 'astronaut', 'ninja', 'wizard', 'robot', 'king'],
                             isOnline: true, role: 'admin', isSpecial: true, isPro: false, createdAt: new Date().toISOString()
                         };
@@ -364,14 +364,15 @@
                 const found = accounts.find(a => a.name.toLowerCase() === n.toLowerCase());
                 
                 if (found) {
-                    // Şifresi varsa ve eşleşmiyorsa engelle (Şifre yazmayanlar giremez)
                     if (found.code && found.code !== c) {
                         alert("Hatalı şifre girdiniz!");
                         return;
                     }
 
-                    const updatedData = { isOnline: true };
+                    // Sisteme girerken hangi sınıfı seçtiyse o sınıfa güncellenir.
+                    const updatedData = { isOnline: true, grade: g };
                     if (db) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', found.id), updatedData, { merge: true });
+                    
                     setUser({ ...found, ...updatedData, avatar: found.avatar || 'standard', unlocked: found.unlocked || ['standard'] });
                     setView('dashboard');
                 } else {
@@ -390,37 +391,55 @@
                 setGameState('menu');
             };
 
+            // GÜNCELLENDİ: SADECE DB KONTROLÜ YERİNE YEREL (LOCAL) DESTEK
             const handleCreateAccount = (e) => {
                 e.preventDefault();
-                if (!db || !firebaseUser) return alert("Veritabanına bağlanılamıyor, lütfen bekleyin.");
                 if (accounts.some(a => a.name.toLowerCase() === newAcc.name.trim().toLowerCase())) return alert("Bu isimde bir öğrenci zaten kayıtlı!");
 
                 const newId = generateId();
                 const accountData = {
-                name: newAcc.name.trim(), grade: newAcc.grade, code: newAcc.code.trim(),
-                points: 0, avatar: 'standard', unlocked: ['standard'], isOnline: false, role: 'öğrenci', isPro: false, isSpecial: false, createdAt: new Date().toISOString()
+                    id: newId, name: newAcc.name.trim(), grade: newAcc.grade, code: newAcc.code.trim(),
+                    points: 0, avatar: 'standard', unlocked: ['standard'], isOnline: false, role: 'öğrenci', isPro: false, isSpecial: false, createdAt: new Date().toISOString()
                 };
 
-                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', newId), accountData)
-                .then(() => { setNewAcc({ name: '', grade: '5', code: '' }); alert("Öğrenci hesabı eklendi!"); })
-                .catch(err => alert("Hata oluştu."));
+                if (db) {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', newId), accountData)
+                    .then(() => { setNewAcc({ name: '', grade: '5', code: '' }); alert("Öğrenci hesabı eklendi!"); })
+                    .catch(err => alert("Hata oluştu."));
+                } else {
+                    setAccounts(prev => [...prev, accountData]);
+                    setNewAcc({ name: '', grade: '5', code: '' });
+                    alert("Öğrenci yerel belleğe eklendi (Firebase bağlantısı yok).");
+                }
             };
 
             const handleDeleteAccount = (accId) => {
-                if (window.confirm("Bu hesabı tamamen silmek istediğinize emin misiniz?")) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', accId));
+                if (window.confirm("Bu hesabı tamamen silmek istediğinize emin misiniz?")) {
+                    if(db) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', accId));
+                    else setAccounts(prev => prev.filter(a => a.id !== accId));
+                }
             };
 
             const handleCreateAnnouncement = (e) => {
                 e.preventDefault();
-                if (!db || !newAnn.title.trim() || !newAnn.message.trim()) return;
+                if (!newAnn.title.trim() || !newAnn.message.trim()) return;
                 const newId = generateId();
-                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', newId), {
-                    title: newAnn.title, message: newAnn.message, date: new Date().toISOString(), author: user.name
-                }).then(() => setNewAnn({ title: '', message: '' }));
+                const annData = { title: newAnn.title, message: newAnn.message, date: new Date().toISOString(), author: user.name };
+                
+                if (db) {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', newId), annData)
+                    .then(() => setNewAnn({ title: '', message: '' }));
+                } else {
+                    setAnnouncements(prev => [...prev, {id: newId, ...annData}]);
+                    setNewAnn({ title: '', message: '' });
+                }
             };
 
             const handleDeleteAnnouncement = (id) => {
-                if(window.confirm("Bu duyuruyu silmek istiyor musunuz?")) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', id));
+                if(window.confirm("Bu duyuruyu silmek istiyor musunuz?")) {
+                    if(db) deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', id));
+                    else setAnnouncements(prev => prev.filter(a => a.id !== id));
+                }
             };
 
             const startQuiz = (topicName, count) => {
@@ -936,3 +955,4 @@
 </html>
 
 
+```
