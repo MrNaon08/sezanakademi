@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sezan Akademi - Bakımda</title>
+    <!-- Tailwind CSS (Hızlı ve modern stil için) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Zarif bir başlık fontu ve modern bir gövde fontu -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Genel font ayarları */
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-sans { font-family: 'Poppins', sans-serif; }
+
+        /* Hareketli ve zarif arka plan animasyonu */
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0f172a; /* Koyu lacivert taban */
+            overflow: hidden;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Arka plandaki parlayan küreler için animasyonlar */
+        @keyframes float1 {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        @keyframes float2 {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-30px, 50px) scale(1.2); }
+            66% { transform: translate(20px, -20px) scale(0.8); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .orb-1 {
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, rgba(0,0,0,0) 70%);
+            animation: float1 15s infinite ease-in-out;
+            z-index: 1;
+        }
+
+        .orb-2 {
+            position: absolute;
+            bottom: -10%;
+            right: -10%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(217,119,6,0.15) 0%, rgba(0,0,0,0) 70%);
+            animation: float2 18s infinite ease-in-out;
+            z-index: 1;
+        }
+
+        .pulsing-dot {
+            animation: pulse 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center relative text-white selection:bg-amber-500 selection:text-white">
+
+    <!-- Animasyonlu Arka Plan Öğeleri -->
+    <div class="orb-1"></div>
+    <div class="orb-2"></div>
+
+    <!-- Merkez İçerik Alanı (Cam Efekti - Glassmorphism) -->
+    <main class="relative z-10 w-11/12 max-w-2xl p-8 md:p-16 rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] text-center flex flex-col items-center">
+        
+        <!-- Üst İkon (Örneğin bir kum saati veya ayar simgesi yerine şık bir yıldız/parıltı) -->
+        <div class="mb-8 relative">
+            <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-amber-200 to-amber-600 flex items-center justify-center shadow-[0_0_20px_rgba(217,119,6,0.4)]">
+                <!-- Inline SVG İkon (Araç gereç/Bakım) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
+                </svg>
+            </div>
+            <!-- Parlayan Nokta (Canlılık hissi için) -->
+            <div class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#1a233a] pulsing-dot shadow-[0_0_10px_rgba(52,211,153,0.8)]"></div>
+        </div>
+
+        <!-- Ana Başlık -->
+        <h1 class="text-4xl md:text-6xl font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-300 to-amber-600 mb-4 tracking-tight drop-shadow-sm">
+            Sezan Akademi
+        </h1>
+
+        <!-- Alt Başlık -->
+        <h2 class="text-xl md:text-2xl font-light text-slate-300 mb-6 tracking-widest uppercase">
+            Şu Anda Bakımda
+        </h2>
+
+        <!-- Açıklama Metni -->
+        <p class="text-slate-400 text-sm md:text-base max-w-md leading-relaxed mb-10">
+            Sizlere daha kaliteli ve kesintisiz bir eğitim deneyimi sunabilmek için altyapımızı güncelliyoruz. Anlayışınız için teşekkür ederiz, <span class="text-slate-200 font-medium">lütfen daha sonra tekrar deneyiniz.</span>
+        </p>
+
+        <!-- Dekoratif Ayraç -->
+        <div class="w-full flex items-center justify-center gap-4 opacity-50">
+            <div class="h-[1px] w-12 bg-gradient-to-r from-transparent to-amber-500"></div>
+            <div class="w-2 h-2 rotate-45 bg-amber-500"></div>
+            <div class="h-[1px] w-12 bg-gradient-to-l from-transparent to-amber-500"></div>
+        </div>
+
+    </main>
+
+</body>
+</html>
+
