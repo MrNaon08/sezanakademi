@@ -1566,6 +1566,47 @@ EXT(5, "Fen Bilimleri", "Güneş, Dünya ve Ay", [
             const registeringRef = useRef(false);
             const userIdRef = useRef(null);
             const [boostUntil, setBoostUntil] = useState(0);
+            const [streak, setStreak] = useState({ count: 0, last: '', best: 0 });
+            const dayStr = (d = new Date()) => d.toLocaleDateString('sv-SE');
+            const yesterdayStr = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
+            const streakShown = streak.last === dayStr() || streak.last === yesterdayStr() ? streak.count : 0;
+            const streakDoneToday = streak.last === dayStr();
+            const pushStreakToApp = (st) => {
+                try {
+                    const shown = st.last === dayStr() || st.last === yesterdayStr() ? st.count : 0;
+                    localStorage.setItem('sezan_streak_widget', JSON.stringify({ count: shown, doneToday: st.last === dayStr(), best: st.best, date: dayStr() }));
+                    if (window.Android && typeof window.Android.updateStreak === 'function') window.Android.updateStreak(shown, st.last === dayStr());
+                } catch (e) {}
+            };
+            useEffect(() => {
+                if (!user?.id) return;
+                let st = { count: 0, last: '', best: 0 };
+                try { st = JSON.parse(localStorage.getItem('sezan_streak_' + user.id)) || st; } catch (e) {}
+                setStreak(st); pushStreakToApp(st);
+                if (!sb || user.isSpecial) return;
+                (async () => {
+                    try {
+                        const { data, error } = await sb.from('profiles').select('streak_count,streak_last,streak_best').eq('id', user.id).maybeSingle();
+                        if (error || !data) return;
+                        const sv = { count: data.streak_count || 0, last: data.streak_last || '', best: data.streak_best || 0 };
+                        const serverNewer = sv.last > st.last || (sv.last === st.last && sv.count > st.count);
+                        const win = serverNewer ? sv : st;
+                        const merged = { count: win.count, last: win.last, best: Math.max(sv.best, st.best || 0, win.count) };
+                        setStreak(merged); pushStreakToApp(merged);
+                        try { localStorage.setItem('sezan_streak_' + user.id, JSON.stringify(merged)); } catch (e) {}
+                        if (!serverNewer && (sv.last !== merged.last || sv.count !== merged.count)) sb.from('profiles').update({ streak_count: merged.count, streak_last: merged.last, streak_best: merged.best }).eq('id', user.id).then(() => {});
+                    } catch (e) {}
+                })();
+            }, [user?.id]);
+            const completeDay = () => {
+                if (!user?.id || streak.last === dayStr()) return;
+                const count = streak.last === yesterdayStr() ? streak.count + 1 : 1;
+                const st = { count, last: dayStr(), best: Math.max(streak.best || 0, count) };
+                setStreak(st);
+                try { localStorage.setItem('sezan_streak_' + user.id, JSON.stringify(st)); } catch (e) {}
+                pushStreakToApp(st);
+                if (sb && !user.isSpecial) sb.from('profiles').update({ streak_count: st.count, streak_last: st.last, streak_best: st.best }).eq('id', user.id).then(({ error }) => { if (error) console.warn('Seri kaydedilemedi:', error.message); });
+            };
             const [tick, setTick] = useState(0);
             const [inv, setInv] = useState({ shield: 0, time: 0 });
             const [giftBox, setGiftBox] = useState(null);
@@ -2067,6 +2108,7 @@ EXT(5, "Fen Bilimleri", "Güneş, Dünya ve Ay", [
                     setAnsState({ sel: null, show: false, correct: null });
                 } else {
                     setAnalysis({ score: ((nextCorrect / quiz.questions.length) * 100).toFixed(0), correct: nextCorrect, total: quiz.questions.length });
+                completeDay();
                 maybeGift();
                     setQuiz(null);
                     setAnsState({ sel: null, show: false, correct: null });
@@ -2466,6 +2508,7 @@ const generateMathQuestion = () => {
                         </div>
 
                         <div className="flex items-center gap-2 flex-wrap justify-end">
+                        <div title={streakDoneToday ? 'Bugünkü serin tamam!' : 'Seriyi korumak için bugün bir ders testi bitir'} className={`px-2.5 py-2 rounded-xl border flex items-center gap-1 font-black text-xs ${streakDoneToday ? 'bg-orange-500/20 border-orange-400/50 text-orange-300' : 'bg-slate-800 border-white/10 text-white/40'}`}><span className={streakDoneToday ? '' : 'grayscale opacity-60'}>🔥</span>{streakShown}</div>
                         {user?.isSpecial && (
                             <button onClick={() => setView(view === 'admin' ? 'dashboard' : 'admin')} className="p-2.5 bg-purple-600/20 border border-purple-500/50 text-purple-400 rounded-xl hover:bg-purple-600/40 transition-all flex items-center gap-2 text-xs font-bold" title="Admin Paneli">
                             <ShieldAlert size={16}/> <span className="hidden md:inline">Yönetim</span>
@@ -2986,6 +3029,7 @@ const generateMathQuestion = () => {
                         <div className="max-w-md mx-auto py-8 text-center animate-in zoom-in-95 duration-200">
                         <Trophy size={48} className="text-amber-400 mx-auto mb-6" />
                         <h2 className="text-3xl font-black italic mb-2 uppercase text-amber-400">Tebrikler!</h2>
+                        {streakShown > 0 && <div className="mb-6 inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-orange-500/15 border border-orange-400/40 text-orange-300 font-black text-sm"><span className="text-xl">🔥</span>{streakShown} günlük seri!</div>}
                         <div className="grid grid-cols-2 gap-4 mb-8">
                             <div className="bg-slate-900/80 p-5 rounded-2xl border border-white/5"><p className="text-[10px] text-white/40 font-bold mb-1 uppercase">DOĞRU CEVAP</p><p className="text-2xl font-black text-amber-400 flex items-center justify-center gap-1">{analysis.correct} / {analysis.total}</p></div>
                             <div className="bg-slate-900/80 p-5 rounded-2xl border border-white/5"><p className="text-[10px] text-white/40 font-bold mb-1 uppercase">BAŞARI</p><p className="text-2xl font-black text-blue-400">%{analysis.score}</p></div>
