@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://sezanakademi.onrender.com/sitemap.xml
