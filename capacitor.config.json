@@ -1,0 +1,9 @@
+{
+  "appId": "com.sezanakademi.app",
+  "appName": "Sezan Akademi",
+  "webDir": "www",
+  "server": {
+    "url": "https://sezanakademi.onrender.com",
+    "cleartext": true
+  }
+}
