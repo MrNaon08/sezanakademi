@@ -20,7 +20,7 @@ jobs:
                   let vc = UIViewController()
                   let webView = WKWebView(frame: vc.view.bounds)
                   webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                  if let url = URL(string: "https://onrender.com") {
+                  if let url = URL(string: "https://sezanakademi.onrender.com") {
                       webView.load(URLRequest(url: url))
                   }
                   vc.view.addSubview(webView)
@@ -76,7 +76,7 @@ jobs:
 
           cd SezanAkademi
           xcodegen generate
-          xcodebuild -project SezanAkademi.xcodeproj -scheme SezanAkademi -configuration Release -sdk iphoneos CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project SezanAkademi.xcodeproj -scheme SezanAkademi -configuration Release -sdk iphoneos SYMROOT=$(pwd)/build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
           mkdir -p Payload
           cp -r build/Release-iphoneos/SezanAkademi.app Payload/
           zip -r SezanAkademi.ipa Payload
