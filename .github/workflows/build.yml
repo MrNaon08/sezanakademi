@@ -2,22 +2,86 @@ name: Build Unsigned IPA
 on: [push]
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install
-      - run: npx cap add ios
-      - run: |
-          cd ios/App
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+      - name: Create Xcode Project & Build IPA
+        run: |
+          mkdir -p SezanAkademi/SezanAkademi
+          cat << 'EOF' > SezanAkademi/SezanAkademi/AppDelegate.swift
+          import UIKit
+          import WebKit
+
+          @main
+          class AppDelegate: UIResponder, UIApplicationDelegate {
+              var window: UIWindow?
+              func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+                  window = UIWindow(frame: UIScreen.main.bounds)
+                  let vc = UIViewController()
+                  let webView = WKWebView(frame: vc.view.bounds)
+                  webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                  if let url = URL(string: "https://onrender.com") {
+                      webView.load(URLRequest(url: url))
+                  }
+                  vc.view.addSubview(webView)
+                  window?.rootViewController = vc
+                  window?.makeKeyAndVisible()
+                  return true
+              }
+          }
+          EOF
+
+          cat << 'EOF' > SezanAkademi/SezanAkademi/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key>
+              <string>SezanAkademi</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.sezanakademi.app</string>
+              <key>CFBundleName</key>
+              <string>Sezan Akademi</string>
+              <key>CFBundleShortVersionString</key>
+              <string>1.0</string>
+              <key>CFBundleVersion</key>
+              <string>1</string>
+              <key>UILaunchStoryboardName</key>
+              <string></string>
+              <key>NSAppTransportSecurity</key>
+              <dict>
+                  <key>NSAllowsArbitraryLoads</key>
+                  <true/>
+              </dict>
+          </dict>
+          </plist>
+          EOF
+
+          brew install xcodegen
+          cat << 'EOF' > SezanAkademi/project.yml
+          name: SezanAkademi
+          options:
+            bundleIdPrefix: com.sezanakademi
+          targets:
+            SezanAkademi:
+              type: application
+              platform: iOS
+              deploymentTarget: "14.0"
+              sources: [SezanAkademi]
+              settings:
+                base:
+                  INFOPLIST_FILE: SezanAkademi/Info.plist
+                  PRODUCT_BUNDLE_IDENTIFIER: com.sezanakademi.app
+          EOF
+
+          cd SezanAkademi
+          xcodegen generate
+          xcodebuild -project SezanAkademi.xcodeproj -scheme SezanAkademi -configuration Release -sdk iphoneos CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
           mkdir -p Payload
-          cp -r build/Release-iphoneos/App.app Payload/
+          cp -r build/Release-iphoneos/SezanAkademi.app Payload/
           zip -r SezanAkademi.ipa Payload
+
       - uses: actions/upload-artifact@v4
         with:
           name: SezanAkademi-IPA
-          path: ios/App/SezanAkademi.ipa
-        
+          path: SezanAkademi/SezanAkademi.ipa
