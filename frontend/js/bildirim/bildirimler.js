@@ -5,11 +5,12 @@
       app_settings'te "vapid_public" anahtarı). Kurulum: backend/README.md */
 const SZ_BLD_TUR=[["seri","🔥","Seri hatırlatma","Akşam serin yanmak üzereyse haber verir"],["mesaj","💬","Mesajlar","Arkadaşın sana yazınca"],["dond","🧊","Seri dondurma istekleri","Arkadaşın serisini kurtarmak için yardım isteyince"],["lig","🏅","Lig","Biri seni ligde geçince"],["duyuru","📢","Duyurular","Yeni duyuru yayınlanınca"]];
 const szBldK=uid=>"sz_bld_"+uid,szBldOku=uid=>{try{const o=JSON.parse(localStorage.getItem(szBldK(uid))||"null")||{};o.tur=o.tur||{};return o}catch{return{tur:{}}}},szBldYaz=(uid,o)=>{try{localStorage.setItem(szBldK(uid),JSON.stringify(o))}catch{}};
-const szBldDestek=()=>typeof window!="undefined"&&"Notification"in window,szBldIzin=()=>szBldDestek()?Notification.permission:"desteklenmiyor";
+const szBldDestek=()=>typeof window!="undefined"&&"Notification"in window,szBldIzin=()=>window.Android&&typeof window.Android.showNotification=="function"?"granted":szBldDestek()?Notification.permission:"desteklenmiyor";
 const szBldIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent||""),szBldKurulu=()=>{try{return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}catch{return!1}};
+const szBldWebView=()=>/; wv\)|\bwv\b|WebView/i.test(navigator.userAgent||"")&&/Android/i.test(navigator.userAgent||""),szBldKopru=()=>window.Android&&typeof window.Android.showNotification=="function";
 const szBldTurAcik=(uid,tur)=>{const o=szBldOku(uid);return!!o.acik&&o.tur[tur]!==!1};
 /* Bildirim göster. hep=true ise sayfa açıkken de gösterir. */
-async function szBildir(uid,tur,baslik,govde,etiket,hep){try{if(!uid||!szBldDestek()||Notification.permission!=="granted"||!szBldTurAcik(uid,tur))return!1;if(!hep&&!document.hidden)return!1;
+async function szBildir(uid,tur,baslik,govde,etiket,hep){try{if(uid&&szBldKopru()&&szBldTurAcik(uid,tur)){if(!hep&&!document.hidden)return!1;window.Android.showNotification(baslik,govde);return!0}if(!uid||!szBldDestek()||Notification.permission!=="granted"||!szBldTurAcik(uid,tur))return!1;if(!hep&&!document.hidden)return!1;
  const se={body:govde,icon:"/icon-192.png",badge:"/icon-192.png",tag:etiket||tur,renotify:!0,data:{url:"/"}};
  if("serviceWorker"in navigator){const r=await navigator.serviceWorker.getRegistration();if(r&&r.showNotification){await r.showNotification(baslik,se);return!0}}
  const n=new Notification(baslik,se);n.onclick=()=>{window.focus();n.close()};return!0}catch(x){console.warn("bildirim",x);return!1}}
@@ -43,7 +44,7 @@ function szBldBaslat(u){clearInterval(szBldTm);if(!u||!u.id||u.isSpecial)return;
 /* Ayarlar kartı */
 function SzBildirimAyar({u}){const h=e.createElement,uid=u&&u.id,[o,setO]=z(()=>szBldOku(uid)),[izin,setIzin]=z(szBldIzin()),[push,setPush]=z(""),[mesaj,setMesaj]=z("");
  if(!uid)return null;const kaydet=y=>{szBldYaz(uid,y);setO({...y})};
- const ac=async()=>{if(!szBldDestek()){setMesaj(szBldIos()&&!szBldKurulu()?"iPhone'da bildirim için önce siteyi Ana Ekrana ekle (Paylaş → Ana Ekrana Ekle), sonra oradan açıp tekrar dene.":"Bu tarayıcı bildirimleri desteklemiyor.");return}
+ const ac=async()=>{if(szBldKopru()){kaydet({...o,acik:!0});setIzin("granted");setMesaj("Bildirimler açıldı! 🎉");szBldBaslat(u);return}if(!szBldDestek()||szBldWebView()){setMesaj(szBldWebView()?"Bu uygulama bildirimleri desteklemiyor. Bildirim almak için telefonda Chrome ile sezanakademi.onrender.com adresini aç, menüden 'Ana ekrana ekle' / 'Uygulamayı yükle'ye bas ve oradan aç.":szBldIos()&&!szBldKurulu()?"iPhone'da bildirim için önce siteyi Ana Ekrana ekle (Paylaş → Ana Ekrana Ekle), sonra oradan açıp tekrar dene.":"Bu tarayıcı bildirimleri desteklemiyor.");return}
   let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();setIzin(p);
   if(p!=="granted"){setMesaj(p==="denied"?"Bildirim izni kapalı. Tarayıcı / telefon ayarlarından Sezan Akademi için bildirimlere izin ver.":"İzin verilmedi.");return}
   kaydet({...o,acik:!0});setMesaj("Bildirimler açıldı! 🎉");szBldBaslat(u);const r=await szPushAbone(uid);setPush(r)};
@@ -58,5 +59,5 @@ function SzBildirimAyar({u}){const h=e.createElement,uid=u&&u.id,[o,setO]=z(()=>
     h("input",{type:"checkbox","data-bld-tur":k,checked:o.tur[k]!==!1,onChange:x=>tur(k,x.target.checked),className:"w-5 h-5 accent-amber-500"}))),
    h("button",{onClick:dene,className:"w-full p-2.5 rounded-2xl bg-white/10 font-bold text-sm"},"🔔 Deneme bildirimi gönder")):null,
   acik&&push&&push!=="tamam"?h("p",{className:"text-[10px] text-white/40"},"Not: Uygulama kapalıyken gelen bildirimler (Web Push) henüz sunucuda kurulmadı; uygulama açıkken / arka plandayken bildirimler çalışır."):null,
-  szBldIos()&&!szBldKurulu()?h("p",{className:"text-[11px] text-amber-200/80"},"📱 iPhone'da bildirimler için siteyi Ana Ekrana ekleyip oradan açmalısın (iOS 16.4 ve üstü)."):null,
+  szBldWebView()&&!szBldKopru()?h("p",{className:"text-[11px] text-amber-200/80"},"📱 Uygulama içinde bildirim çalışmayabilir. Chrome'dan siteyi açıp 'Ana ekrana ekle' ile kurarsan bildirimler gelir."):szBldIos()&&!szBldKurulu()?h("p",{className:"text-[11px] text-amber-200/80"},"📱 iPhone'da bildirimler için siteyi Ana Ekrana ekleyip oradan açmalısın (iOS 16.4 ve üstü)."):null,
   mesaj?h("p",{className:"text-xs font-bold text-amber-200"},mesaj):null)}

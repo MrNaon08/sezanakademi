@@ -39,7 +39,7 @@ const DOSYALAR = [
   ["kitaplik/okuyucu.js", "772727917c"],
   ["canli/canli-sinif-oyunu.js", "37f5a2d0f1"],
   ["lig/haftalik-lig.js", "57debfc453"],
-  ["bildirim/bildirimler.js", "763950c75c"],
+  ["bildirim/bildirimler.js", "f30b4636c5"],
   ["cevrimdisi/cevrimdisi.js", "7c0376e4a6"],
   ["anlatim/konu-anlatimi.js", "902691ec5e"],
   ["anlatim/icerik-1-4.js", "a7690fd89b"],

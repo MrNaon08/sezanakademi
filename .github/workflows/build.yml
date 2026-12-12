@@ -1,5 +1,7 @@
 name: Build Unsigned IPA
-on: [push]
+# iPhone şu an kullanılmıyor: sadece Actions sekmesinden "Run workflow" ile elle çalışır.
+on:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: macos-15
