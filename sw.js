@@ -1,5 +1,5 @@
 /* Sezan Akademi – çevrimdışı çalışma (service worker) */
-const SURUM = "sz-v2";
+const SURUM = "sz-v3";
 const ANA = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico"];
 const CDN = [
   "https://esm.sh/react@18.2.0",
@@ -75,4 +75,24 @@ self.addEventListener("fetch", ev => {
       return k || (await ag) || Response.error();
     })());
   }
+});
+
+// Web Push: uygulama kapalıyken gelen bildirim
+self.addEventListener("push", ev => {
+  let d = {};
+  try { d = ev.data ? ev.data.json() : {}; } catch (e) { d = { baslik: "Sezan Akademi", govde: ev.data ? ev.data.text() : "" }; }
+  ev.waitUntil(self.registration.showNotification(d.baslik || "Sezan Akademi", {
+    body: d.govde || "", icon: "/icon-192.png", badge: "/icon-192.png",
+    tag: d.etiket || "sezan", renotify: true, data: { url: d.url || "/" }
+  }));
+});
+// Bildirime dokununca uygulamayı aç / öne getir
+self.addEventListener("notificationclick", ev => {
+  ev.notification.close();
+  const hedef = (ev.notification.data && ev.notification.data.url) || "/";
+  ev.waitUntil((async () => {
+    const L = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of L) { if ("focus" in c) { c.focus(); return; } }
+    if (self.clients.openWindow) await self.clients.openWindow(hedef);
+  })());
 });

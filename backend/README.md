@@ -27,12 +27,22 @@ normaldir, yetkiler RLS ile korunur. Gizli anahtarlar (service_role, şifreler)
 | `meydan_okuma` | Haftanın meydan okuması |
 | `ogrenci_istat`, `veli_baglanti` | İstatistik senkronu ve veli bağlantısı |
 | `okuma_kitaplar` | Okuma kayıtları |
+| `push_abonelik` | Bildirim abonelikleri (cihaz başına) |
 | `videos`, `dua_requests` | Videolar ve dua istekleri |
 
 ## Sunucu fonksiyonları (RPC)
 `admin_add_points`, `admin_reset_points`, `admin_set_pro`, `admin_set_role`, `admin_update_profile`,
 `admin_create_staff`, `admin_delete_user`, `admin_give_item`, `approve_pro`, `claim_gifts`,
 `complete_profile_setup`, `mark_read`, `save_look`, `set_status`, `veli_rapor`
+
+## Bildirimler (Web Push)
+- Uygulama açıkken / arka plandayken bildirimler sunucusuz çalışır (`frontend/js/bildirim/bildirimler.js`).
+- Uygulama **kapalıyken** bildirim için: `push_abonelik` tablosu, `app_settings` içinde `vapid_public`
+  anahtarı ve `supabase/functions/bildirim-gonder` fonksiyonu gerekir.
+  - Fonksiyonu yayınlama: `supabase functions deploy bildirim-gonder --no-verify-jwt`
+  - Gizli değerler: `VAPID_PUBLIC`, `VAPID_PRIVATE`, `SZ_GIZLI` (Edge Functions → Secrets). Asla repoya yazılmaz.
+  - Tetikleyiciler: her akşam 19:00 cron (`{"tip":"seri"}`), `messages` ve `announcements` için Database Webhook
+    (başlık: `x-sz-gizli`).
 
 ## Depolama
 `videos` kovası.
