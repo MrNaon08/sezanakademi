@@ -1,0 +1,7 @@
+@media (max-width:768px){
+  .blur-3xl,.blur-2xl{display:none!important}
+  [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  *{-webkit-tap-highlight-color:transparent}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}

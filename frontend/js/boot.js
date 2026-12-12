@@ -1,0 +1,68 @@
+/* Sezan Akademi · başlatıcı
+   React, ReactDOM ve ikonları yükler, sonra frontend/js altındaki dosyaları
+   aşağıdaki sırayla çalıştırır. Dosyalar aynı ortak alanı paylaşır, bu yüzden
+   SIRA ÖNEMLİDİR: bir dosya, kendisinden önce yüklenen dosyalardaki her şeyi kullanabilir.
+   Yeni dosya eklersen buraya ekle ve "node araclar/surum.js" çalıştır. */
+import React from "react";
+import * as ReactDOMClient from "react-dom/client";
+import * as Lucide from "lucide-react";
+window.__SZ = { React, ReactDOMClient, Lucide };
+
+const DOSYALAR = [
+//DOSYALAR:BASLA
+  ["cekirdek/temel.js", "1700c4915f"],
+  ["api/supabase.js", "aae2b95fbd"],
+  ["mufredat/soru-uretici.js", "fbb5b2250b"],
+  ["oyunlar/araba-yarisi.js", "e9d414ff1b"],
+  ["oyunlar/klasik-oyunlar.js", "bba6cdcf57"],
+  ["bilim/bilim-merkezi.js", "003234040e"],
+  ["oyunlar/soru-labirenti.js", "fabb5f2035"],
+  ["lgs/lgs-kampi.js", "7bdc05bee8"],
+  ["gunluk/gunun-sorusu.js", "02aefd6ae7"],
+  ["yeninesil/yeni-nesil.js", "3faa6a5bd8"],
+  ["araclar/hesap-makinesi.js", "3763fab020"],
+  ["magaza/kiyafetler.js", "6d6ca46f76"],
+  ["magaza/seri-dondurma-hediye.js", "f057deb43f"],
+  ["ortak/yardimcilar.js", "2748525d68"],
+  ["pro/pro-satis-onay.js", "d6eeafd909"],
+  ["tasarim/oyun-tasarimcisi.js", "210f718e4b"],
+  ["sosyal/duyuru-seri-grup.js", "87a1682661"],
+  ["oyunlar/oyun-salonu.js", "bfcd54233a"],
+  ["pro/odev-plani.js", "796a98a72f"],
+  ["destek/talep.js", "167c78913d"],
+  ["yonetim/guvenlik-paneli.js", "8abc7fdd77"],
+  ["gelisim/istatistik-hedef.js", "7b228fb3f5"],
+  ["veli/veli-baglantisi.js", "4c0eaa21d5"],
+  ["sosyal/ortak-hedef-meydan.js", "6c039ccdb3"],
+  ["ingilizce/konusarak-ingilizce.js", "d744fb1f56"],
+  ["kitaplik/kitaplar.js", "71b730ad51"],
+  ["kitaplik/okuyucu.js", "772727917c"],
+  ["canli/canli-sinif-oyunu.js", "37f5a2d0f1"],
+  ["lig/haftalik-lig.js", "57debfc453"],
+  ["cevrimdisi/cevrimdisi.js", "7c0376e4a6"],
+  ["anlatim/konu-anlatimi.js", "902691ec5e"],
+  ["anlatim/icerik-1-4.js", "a7690fd89b"],
+  ["anlatim/icerik-5-8.js", "9871681d55"],
+  ["giris/giris-ekrani.js", "b45e092545"],
+  ["profil/dolap-altin-yol.js", "1bf5e6c289"],
+  ["mufredat/ingilizce-zor-sorular.js", "8f846bbf00"],
+  ["uygulama/ana-uygulama.js", "4d0d8f82dc"],
+  ["mufredat/mufredat-duzeltme.js", "5527286e04"],
+  ["mufredat/ek-sorular.js", "747fc38c9e"],
+  ["mufredat/eksik-konular.js", "b2b919ee13"],
+  ["uygulama/baslat.js", "7def9a878e"],
+//DOSYALAR:BIT
+];
+
+const kok = new URL(".", import.meta.url);
+for (const [yol, surum] of DOSYALAR) {
+  const s = document.createElement("script");
+  s.src = new URL(yol, kok).href + "?v=" + surum;
+  s.async = false; // indirme paralel, çalıştırma sıralı
+  s.onerror = () => {
+    console.error("Yüklenemedi:", yol);
+    const r = document.getElementById("root");
+    if (r && !r.dataset.hata) { r.dataset.hata = 1; r.insertAdjacentHTML("beforeend", '<p style="padding:24px;text-align:center;color:#fca5a5;font-family:sans-serif">Uygulama yüklenemedi. İnternetini kontrol edip sayfayı yenile.</p>'); }
+  };
+  document.head.appendChild(s);
+}

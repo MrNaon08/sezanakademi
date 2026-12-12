@@ -1,5 +1,5 @@
 /* Sezan Akademi – çevrimdışı çalışma (service worker) */
-const SURUM = "sz-v1";
+const SURUM = "sz-v2";
 const ANA = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico"];
 const CDN = [
   "https://esm.sh/react@18.2.0",
