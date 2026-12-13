@@ -14,6 +14,10 @@ function SzKitaplik({u,onPuan}){const h=e.createElement,uid=u&&u.id,gr=parseInt(
    h("div",{className:"h-1.5 mt-2 rounded-full bg-black/30 overflow-hidden"},h("div",{className:"h-full bg-amber-300",style:{width:(d.okSay/k.s.length*100)+"%"}})),h("p",{className:"text-[10px] mt-1 font-black "+(bitti?"text-emerald-300":"text-white/60")},bitti?"✅ Bitti • Test: "+d.test+"/"+k.q.length:d.okSay?"Okunan: "+d.okSay+"/"+k.s.length+" sayfa":"Başla ➜"))})))}
 function SzKitapOkuyucu({k,u,onPuan,onKapat}){const h=e.createElement,uid=u&&u.id,d0=szKitapDurum(uid,k),bas0=(()=>{if(d0.test!=null)return 0;for(let j=0;j<k.s.length;j++)if(!d0.ok.includes(j))return j;return k.s.length})(),
  [s,setS]=z(bas0),[yon,setYon]=z(1),[qi,setQi]=z(0),[sec,setSec]=z(null),[dg,setDg]=z(0),[opts,setOpts]=z(null),[bitti,setBitti]=z(!1),[uyari,setUyari]=z(null),t0=oe(Date.now());
+ /* sesli okuma: kitap kapanınca, sayfa değişince ya da uygulama arka plana geçince sustur */
+ const szSustur=()=>{try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch{}};
+ te(()=>{const gizli=()=>{document.hidden&&szSustur()};document.addEventListener("visibilitychange",gizli);return()=>{document.removeEventListener("visibilitychange",gizli);szSustur()}},[]);
+ te(()=>szSustur,[s]);
  te(()=>{t0.current=Date.now()},[s]);
  const dur=()=>szKitapDurum(uid,k);
  const sifirla=atl=>{szKitapYaz(uid,k.id,{sayfa:0,ok:[],hizli:0,sifir:(dur().sifir||0)+1});setYon(-1);setS(0);setUyari({tip:"reset",atl});window.scrollTo(0,0)};

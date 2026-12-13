@@ -36,7 +36,7 @@ const DOSYALAR = [
   ["sosyal/ortak-hedef-meydan.js", "6c039ccdb3"],
   ["ingilizce/konusarak-ingilizce.js", "d744fb1f56"],
   ["kitaplik/kitaplar.js", "71b730ad51"],
-  ["kitaplik/okuyucu.js", "772727917c"],
+  ["kitaplik/okuyucu.js", "5c9ad115fa"],
   ["canli/canli-sinif-oyunu.js", "37f5a2d0f1"],
   ["lig/haftalik-lig.js", "57debfc453"],
   ["bildirim/bildirimler.js", "f30b4636c5"],
