@@ -1,6 +1,6 @@
 # Sezan Akademi
 
-1-8. sınıf online eğitim platformu: testler, animasyonlu konu anlatımı, oyunlar, kitaplık, Canlı Sınıf Oyunu, haftalık lig.
+1-8. sınıf online eğitim platformu: testler, animasyonlu konu anlatımı, oyunlar, kitaplık, Canlı Sınıf Oyunu, haftalık lig, bildirimler, Keşfet (harita oyunu, atasözleri, evde deneyler).
 Canlı adres: https://sezanakademi.onrender.com
 
 ## Klasör yapısı
@@ -19,6 +19,7 @@ frontend/
     canli/              Canlı Sınıf Oyunu (8 oyun modu)
     lig/                Haftalık lig
     kitaplik/           Kitaplar ve okuyucu
+    kesfet/             Keşfet: Türkiye harita oyunu, atasözü-deyim köşesi, evde deney rehberi
     magaza/             Kıyafetler, seri dondurma, hediye kutusu
     profil/             Dolap, Altın Yol
     sosyal/             Duyurular, seriler, gruplar, ortak hedef, meydan okuma
