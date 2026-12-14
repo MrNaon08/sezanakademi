@@ -117,7 +117,7 @@ function SzHaritaOyunu({u,onPuan,onKapat}){
   szHrtSes(ok?"correct":"wrong");if(ok)setDogru(d=>d+1);setGeri({ok,deger,ilAd});
   setTimeout(()=>{setGeri(null);if(i+1>=S.length){bitir(dogru+(ok?1:0))}else setI(i+1)},ok?900:2000)};
  const bitir=d=>{setBitti(!0);szHrtSes("reveal");const r={...rekor};if(!r[mod]||d>r[mod])r[mod]=d;try{localStorage.setItem(anah,JSON.stringify(r))}catch{}
-  if(d>0&&onPuan)onPuan(d)};
+  if(d>0&&onPuan)onPuan(d*5);try{szOlay(u&&u.id,"harita",{d})}catch{}};
  const ust=(baslik,geriFn)=>h("div",{className:"sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-[#060a16]/95 border-b border-white/10"},
   h("button",{onClick:geriFn,className:"w-10 h-10 rounded-xl bg-white/10 font-black","aria-label":"Geri"},"←"),
   h("p",{className:"flex-1 font-black text-lg"},baslik),

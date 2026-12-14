@@ -23,7 +23,7 @@ function SzKonuAnlatim({g,ders,konu,u,onPuan,onKapat}){const h=e.createElement,u
  te(()=>()=>{try{szSesVar()&&window.speechSynthesis.cancel()}catch{}},[]);
  te(()=>{if(szSesVar()&&window.speechSynthesis.getVoices&&!window.speechSynthesis.getVoices().length){const f=()=>tik(x=>x+1);window.speechSynthesis.addEventListener&&window.speechSynthesis.addEventListener("voiceschanged",f);return()=>window.speechSynthesis.removeEventListener&&window.speechSynthesis.removeEventListener("voiceschanged",f)}},[]);
  const git=n=>{if(n<0||n>=sl.length)return;durR.current&&durR.current();setI(n);setOyn(!0)};
- const testeGec=()=>{durR.current&&durR.current();const q=typeof szSoruUret=="function"?szSoruUret(g,ders,konu,3):[];setSor(q);setQi(0);setSec(null);setDg(0);setFaz(q.length?"test":"bitti");szAnlatYaz(uid,anahtar,{izlendi:Date.now()})};
+ const testeGec=()=>{durR.current&&durR.current();const q=typeof szSoruUret=="function"?szSoruUret(g,ders,konu,3):[];setSor(q);setQi(0);setSec(null);setDg(0);setFaz(q.length?"test":"bitti");(()=>{const once=(szAnlatOku(uid)||{})[anahtar];szAnlatYaz(uid,anahtar,{izlendi:Date.now()});if(!(once&&once.izlendi))try{szOlay(uid,"konu")}catch{}})()};
  const cevap=x=>{if(sec)return;setSec(x);x===sor[qi].a?(He.correct&&He.correct(),setDg(v=>v+1)):He.wrong&&He.wrong()};
  const ileri=()=>{if(qi+1<sor.length){setQi(qi+1);setSec(null);return}const once=szAnlatOku(uid)[anahtar]||{};once.test==null&&onPuan&&dg>0&&onPuan(dg*2);szAnlatYaz(uid,anahtar,{test:Math.max(dg,once.test||0)});setFaz("bitti")};
  const kap="fixed inset-0 z-[130] bg-[#060a16] text-white overflow-y-auto";

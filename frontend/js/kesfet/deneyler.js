@@ -137,7 +137,7 @@ function SzDeneyRehberi({u,onPuan,onKapat}){
  const yapildi=Object.keys(kayit).filter(k=>kayit[k]).length;
 
  if(ac){const d=SZ_DENEY.find(x=>x.id===ac),son=adim>=d.adim.length,tamam=!!kayit[d.id];
-  const bitir=()=>{if(tamam)return;const y={...kayit,[d.id]:new Date().toLocaleDateString("sv-SE")};setKayit(y);szDnYaz(uid,y);ses("reveal");onPuan&&onPuan(4)};
+  const bitir=()=>{if(tamam)return;const y={...kayit,[d.id]:new Date().toLocaleDateString("sv-SE")};setKayit(y);szDnYaz(uid,y);ses("reveal");onPuan&&onPuan(20);try{szOlay(uid,"deney")}catch{}};
   return h("div",{className:kap},ust(d.e+" "+d.ad,()=>setAc(null)),
    h("div",{className:"max-w-xl mx-auto p-4 pb-10"},
     h("div",{className:"flex flex-wrap gap-1.5 text-[10px] font-black"},[["🔬",d.konu],["🎒",d.sinif+". sınıf"],["⏱️",d.sure],["🎚️","Zorluk "+yildiz(d.zor)]].map(([a,b])=>h("span",{key:a,className:"px-2 py-1 rounded-lg bg-white/10"},a+" "+b))),

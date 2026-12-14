@@ -22,7 +22,7 @@ function SzKitapOkuyucu({k,u,onPuan,onKapat}){const h=e.createElement,uid=u&&u.i
  const dur=()=>szKitapDurum(uid,k);
  const sifirla=atl=>{szKitapYaz(uid,k.id,{sayfa:0,ok:[],hizli:0,sifir:(dur().sifir||0)+1});setYon(-1);setS(0);setUyari({tip:"reset",atl});window.scrollTo(0,0)};
  const git=n=>{const d=dur();let ok=d.ok;if(n>s&&s<k.s.length&&!ok.includes(s)){const sn=(Date.now()-t0.current)/1e3;
-   if(sn>=szKitapMin(k,s)){ok=[...ok,s];szKitapYaz(uid,k.id,{ok,sure:(d.sure||0)+Math.min(sn,600)})}
+   if(sn>=szKitapMin(k,s)){ok=[...ok,s];szKitapYaz(uid,k.id,{ok,sure:(d.sure||0)+Math.min(sn,600)});try{szOlay(uid,"kitapSayfa")}catch{}}
    else{const hz=(d.hizli||0)+1;szKitapYaz(uid,k.id,{hizli:hz,hizliTop:(d.hizliTop||0)+1});if(hz>=3)return sifirla(null);setUyari({tip:"hizli",n:hz})}}
   if(n===k.s.length){const eks=[...Array(k.s.length).keys()].filter(j=>!ok.includes(j));if(eks.length&&d.test==null)return sifirla(eks.map(j=>j+1))}
   uyari&&uyari.tip==="hizli"&&n<=s&&setUyari(null);
@@ -30,7 +30,7 @@ function SzKitapOkuyucu({k,u,onPuan,onKapat}){const h=e.createElement,uid=u&&u.i
  te(()=>{if(uyari&&uyari.tip==="hizli"){const t=setTimeout(()=>setUyari(null),4500);return()=>clearTimeout(t)}},[uyari]);
  te(()=>{if(s===k.s.length&&!opts)setOpts(k.q.map(q=>[q[1],q[2],q[3],q[4]].sort(()=>Math.random()-.5)))},[s]);
  const cevap=x=>{if(sec)return;const ok=x===k.q[qi][1];setSec(x);ok?(He.correct&&He.correct(),setDg(v=>v+1)):He.wrong&&He.wrong()};
- const ileri=()=>{if(qi+1<k.q.length){setQi(qi+1);setSec(null);return}const once=szKitapOku(uid,k.id).test;szKitapYaz(uid,k.id,{test:Math.max(dg,once||0),son:dg,bitis:Date.now(),okuma:(dur().okuma||0)+1});once==null&&onPuan&&onPuan(dg*3+(dg===k.q.length?10:0));setBitti(!0);try{once==null&&A&&uid&&A.from("okuma_kitaplar").insert({user_id:uid,user_name:u.name,grade:String(u.grade||""),ad:k.ad,yazar:k.yazar,sayfa:k.s.length,okunan:k.s.length,durum:"bitti",yildiz:5,ozet:"Pro Kitaplık • Test: "+dg+"/"+k.q.length,gunluk:{[szG()]:k.s.length}}).then(()=>{},()=>{})}catch{}};
+ const ileri=()=>{if(qi+1<k.q.length){setQi(qi+1);setSec(null);return}const once=szKitapOku(uid,k.id).test;szKitapYaz(uid,k.id,{test:Math.max(dg,once||0),son:dg,bitis:Date.now(),okuma:(dur().okuma||0)+1});once==null&&onPuan&&onPuan(dg*3+(dg===k.q.length?10:0));once==null&&(()=>{try{szOlay(uid,"kitapBitir")}catch{}})();setBitti(!0);try{once==null&&A&&uid&&A.from("okuma_kitaplar").insert({user_id:uid,user_name:u.name,grade:String(u.grade||""),ad:k.ad,yazar:k.yazar,sayfa:k.s.length,okunan:k.s.length,durum:"bitti",yildiz:5,ozet:"Pro Kitaplık • Test: "+dg+"/"+k.q.length,gunluk:{[szG()]:k.s.length}}).then(()=>{},()=>{})}catch{}};
  const ust=h("div",{className:"flex items-center justify-between mb-4"},h("button",{onClick:onKapat,className:"px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-black"},"✕ Kitaplığa dön"),h("p",{className:"text-xs font-black text-white/60"},s<k.s.length?"Sayfa "+(s+1)+" / "+k.s.length:"📝 Kitap Testi"));
  const kap="fixed inset-0 z-[120] bg-gradient-to-b from-[#1a1206] to-[#0b0f1f] text-white overflow-y-auto";
  const uy=uyari&&(uyari.tip==="reset"?h("div",{className:"fixed inset-0 z-[130] bg-black/85 flex items-center justify-center p-6"},h("div",{className:"sz-kitap-reset w-full max-w-sm rounded-[2rem] bg-slate-900 border border-red-400/50 p-6 text-center"},

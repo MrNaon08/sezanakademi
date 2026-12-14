@@ -167,8 +167,8 @@ function SzAtasozuKosesi({u,onPuan,onKapat}){
     h("div",{className:"flex gap-3 mt-6"},h("button",{onClick:()=>{setTest(szAtTestUret());setTi(0);setTdogru(0);setTcev(null)},className:"flex-1 py-3 rounded-2xl bg-amber-600 font-black"},"🔁 Yeni test"),
      h("button",{onClick:()=>setTest(null),className:"flex-1 py-3 rounded-2xl bg-white/10 font-black"},"Köşeye dön"))))}
   const cevap=v=>{if(tcev!=null)return;const ok=v===s.dogru;ses(ok?"correct":"wrong");setTcev(v);const yeni=tdogru+(ok?1:0);if(ok)setTdogru(yeni);
-   setTimeout(()=>{setTcev(null);if(ti+1>=test.length){ses("reveal");if(kayit.odul!==gun&&yeni>0){const y={...kayit,odul:gun,oduluPuan:yeni*5,testGun:gun,enIyi:Math.max(kayit.enIyi||0,yeni)};setKayit(y);szAtYaz(uid,y);onPuan&&onPuan(yeni)}
-    else{const y={...kayit,testGun:gun,enIyi:Math.max(kayit.enIyi||0,yeni)};setKayit(y);szAtYaz(uid,y)}}setTi(ti+1)},ok?900:2200)};
+   setTimeout(()=>{setTcev(null);if(ti+1>=test.length){ses("reveal");if(kayit.odul!==gun&&yeni>0){const y={...kayit,odul:gun,oduluPuan:yeni*5,testGun:gun,enIyi:Math.max(kayit.enIyi||0,yeni)};setKayit(y);szAtYaz(uid,y);onPuan&&onPuan(yeni*5)}
+    else{const y={...kayit,testGun:gun,enIyi:Math.max(kayit.enIyi||0,yeni)};setKayit(y);szAtYaz(uid,y)}}if(ti+1>=test.length)try{szOlay(uid,"atasoz")}catch{}setTi(ti+1)},ok?900:2200)};
   return h("div",{className:kap},ust("📝 Mini Test",()=>setTest(null)),
    h("div",{className:"max-w-xl mx-auto p-4"},h("div",{className:"h-1.5 rounded-full bg-white/10 overflow-hidden mb-4"},h("div",{className:"h-full bg-amber-400 transition-all",style:{width:ti/test.length*100+"%"}})),
     h("p",{className:"sz-at-soru font-black text-lg"},s.metin),s.cumle&&h("p",{className:"mt-3 p-4 rounded-2xl bg-white/5 border border-white/10 text-base font-bold"},s.cumle),
