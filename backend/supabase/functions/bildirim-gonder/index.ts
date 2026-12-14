@@ -52,6 +52,8 @@ Deno.serve(async (req) => {
     const r = b.record, govde = String(r.body ?? ""), p = govde.split("|");
     if (govde.startsWith("[sz-dond-istek]")) sayi = await gonder([r.to_id], "dond", { baslik: `🧊 ${p[1] || "Arkadaşın"} yardım istiyor`, govde: "Serisi donmak üzere! Bir seri dondurma hediye ederek kurtarabilirsin.", etiket: "dond" });
     else if (govde.startsWith("[sz-dond-hediye]")) sayi = await gonder([r.to_id], "dond", { baslik: `🎁 ${p[1] || "Arkadaşın"} sana seri dondurma yolladı!`, govde: "Serin güvende 💙", etiket: "dond" });
+    else if (govde.startsWith("[sz-duello]|")) sayi = await gonder([r.to_id], "mesaj", { baslik: `⚔️ ${p[3] || "Arkadaşın"} seni düelloya çağırdı!`, govde: "5 soruluk düello seni bekliyor. Mesajlardan oyna!", etiket: "dl-" + r.from_id });
+    else if (govde.startsWith("[sz-duello-sonuc]|")) sayi = await gonder([r.to_id], "mesaj", { baslik: `🏁 ${p[2] || "Arkadaşın"} düelloyu oynadı!`, govde: "Kim kazandı? Mesajlarına bak.", etiket: "dls-" + r.from_id });
     else sayi = await gonder([r.to_id], "mesaj", { baslik: "💬 Yeni mesaj", govde: govde.startsWith("[") ? "Bir arkadaşın sana yazdı." : govde.slice(0, 120), etiket: "msg-" + r.from_id });
   } else if (b.type === "INSERT" && b.table === "announcements" && b.record) {
     sayi = await gonder(null, "duyuru", { baslik: "📢 " + (b.record.title || "Yeni duyuru"), govde: String(b.record.message ?? "").slice(0, 140), etiket: "duyuru" });
