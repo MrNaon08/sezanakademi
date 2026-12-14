@@ -62,3 +62,25 @@
 .sz-kh-sira{animation:szKhSira 1.6s ease-out infinite}
 @keyframes szAlttan{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 .sz-zayif{animation:szAlttan .35s ease-out}.sz-kh-kart,.sz-dnm-sonuc{animation:szDnGir .35s ease-out}
+@keyframes szSars{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.sz-sars{animation:szSars .4s}
+@keyframes szKlmDon{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}.sz-klm-don{animation:szKlmDon .35s ease-out}
+@keyframes szHkYuz{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.sz-hk-yuz{animation:szHkYuz 2.4s ease-in-out infinite}
+@keyframes szHkKapi{0%{transform:scale(.4) rotate(-10deg);opacity:0}70%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1);opacity:1}}.sz-hk-kapi{animation:szHkKapi .7s ease-out}
+.bg-rose-600\/50{background-color:rgba(225,29,72,0.5)}
+.bg-violet-600\/40{background-color:rgba(124,58,237,0.4)}
+.bg-indigo-950\/80{background-color:rgba(30,27,75,0.8)}
+.border-violet-300\/40{border-color:rgba(196,181,253,0.4)}
+.border-b-4{border-bottom-width:4px}
+.ml-auto{margin-left:auto}
+.text-indigo-200{color:rgba(199,210,254,1)}
+.w-44{width:11rem}
+.w-\[78\%\]{width:78%}
+.max-w-\[34px\]{max-width:34px}
+.from-cyan-700\/40{--tw-gradient-from:rgba(14,116,144,0.4) var(--tw-gradient-from-position);--tw-gradient-to:rgba(14,116,144,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+.from-violet-700\/40{--tw-gradient-from:rgba(109,40,217,0.4) var(--tw-gradient-from-position);--tw-gradient-to:rgba(109,40,217,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+.to-fuchsia-700\/20{--tw-gradient-to:rgba(162,28,175,0.2) var(--tw-gradient-to-position)}
+.to-indigo-900\/40{--tw-gradient-to:rgba(49,46,129,0.4) var(--tw-gradient-to-position)}
+.to-violet-800\/30{--tw-gradient-to:rgba(91,33,182,0.3) var(--tw-gradient-to-position)}
+.via-indigo-800\/30{--tw-gradient-to:rgba(55,48,163,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),rgba(55,48,163,0.3) var(--tw-gradient-via-position),var(--tw-gradient-to)}
+.via-teal-800\/30{--tw-gradient-to:rgba(17,94,89,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),rgba(17,94,89,0.3) var(--tw-gradient-via-position),var(--tw-gradient-to)}
+.via-violet-800\/30{--tw-gradient-to:rgba(91,33,182,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),rgba(91,33,182,0.3) var(--tw-gradient-via-position),var(--tw-gradient-to)}
