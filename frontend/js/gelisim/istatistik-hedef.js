@@ -15,7 +15,7 @@ function szKayit(uid,{ders,konu,dogru,soru}){if(!uid)return;const o=szIstOku(uid
  if(konu){const kk=dd+"|"+konu,k=o.k[kk]||(o.k[kk]={ders:dd,konu,d:0,y:0,s:[]});dogru?k.d++:k.y++;k.son=bg;k.s=[...(k.s||[]),dogru?1:0].slice(-10)}
  if(soru&&soru.q&&!dogru){const id=szSoruId(soru.q),i=o.yd.findIndex(x=>x.id===id),it={id,q:soru.q,a:String(soru.a),opts:(soru.opts||[]).map(String),ex:soru.ex||"",ders:dd,konu:konu||"",adim:0,sonraki:szGEk(bg,1),eklendi:bg};i>=0?o.yd[i]={...o.yd[i],adim:0,sonraki:szGEk(bg,1)}:o.yd.unshift(it);o.yd=o.yd.slice(0,250)}
  szHedefKontrol(o,bg,3200);
- szIstYaz(uid,o);try{szOlay(uid,"soru",{ders:dd,dogru})}catch{}}
+ szIstYaz(uid,o);try{szOlay(uid,"soru",{ders:dd,dogru})}catch{}try{szZayifIzle(uid,dd,konu,dogru)}catch{}}
 function szIstKullan(uid){const[,s]=z(0);te(()=>{const f=()=>s(x=>x+1);window.addEventListener("sz-ist",f);window.addEventListener("storage",f);return()=>{window.removeEventListener("sz-ist",f);window.removeEventListener("storage",f)}},[]);return szIstOku(uid)}
 const szYuzde=(d,y)=>d+y?Math.round(d/(d+y)*100):0;
 /* 12: Giriş sesi */
