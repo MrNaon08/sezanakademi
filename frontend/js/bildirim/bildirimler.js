@@ -18,6 +18,8 @@ async function szBildir(uid,tur,baslik,govde,etiket,hep){try{if(uid&&szBldKopru(
 function szBildirMesaj(uid,m){if(!m)return;const b=String(m.body||"");
  if(b.startsWith("[sz-dond-istek]")){const p=b.split("|");szBildir(uid,"dond","🧊 "+(p[1]||"Arkadaşın")+" yardım istiyor","Serisi donmak üzere! Bir seri dondurma hediye ederek kurtarabilirsin.","dond-"+m.id)}
  else if(b.startsWith("[sz-dond-hediye]")){const p=b.split("|");szBildir(uid,"dond","🎁 "+(p[1]||"Arkadaşın")+" sana seri dondurma yolladı!","Serin güvende. Teşekkür etmeyi unutma 💙","dondh-"+m.id)}
+ else if(b.startsWith("[sz-duello]|")){const p=b.split("|");szBildir(uid,"mesaj","⚔️ "+(p[3]||"Arkadaşın")+" seni düelloya çağırdı!","5 soruluk düello seni bekliyor. Mesajlardan oyna!","dl-"+m.id)}
+ else if(b.startsWith("[sz-duello-sonuc]|")){const p=b.split("|");szBildir(uid,"mesaj","🏁 "+(p[2]||"Arkadaşın")+" düelloyu oynadı!","Sonucu görmek için mesajlarına bak.","dls-"+m.id)}
  else szBildir(uid,"mesaj","💬 Yeni mesaj",b.startsWith("[")?"Bir arkadaşın sana yazdı.":b.slice(0,120),"msg-"+(m.from_id||""))}
 /* Web Push aboneliği */
 const szB64=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};

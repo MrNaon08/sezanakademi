@@ -1,0 +1,112 @@
+// Sezan Akademi · Fotoğrafla soru çözümü (Supabase Edge Function)
+// Öğrencinin çektiği soru fotoğrafını Claude'a gönderir, adım adım Türkçe çözüm döner.
+//  - Sadece giriş yapmış Pro / özel hesaplar kullanabilir.
+//  - Kişi başı günlük sınır: GUNLUK_SINIR (foto_cozum tablosunda sayılır).
+//  - Fotoğraf hiçbir yere kaydedilmez.
+// Gerekli gizli değer (Supabase → Edge Functions → Secrets): ANTHROPIC_API_KEY
+// (SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik verilir.)
+import { createClient } from "npm:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
+
+const GUNLUK_SINIR = 15;
+const MAKS_BOYUT = 5 * 1024 * 1024; // base64 metni için üst sınır
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const cevap = (govde: unknown, durum = 200) =>
+  new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const trGun = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+
+const sistem = (sinif: number) =>
+  `Sen Sezan Akademi'de ${sinif}. sınıf öğrencilerine yardım eden sabırlı ve sevecen bir öğretmensin.
+Öğrenci sana bir ödev/test sorusunun fotoğrafını gönderiyor. Görevin:
+1. Fotoğraftaki soruyu oku ve "Soru:" başlığıyla kısaca yaz.
+2. Çözümü "1.", "2.", "3." diye numaralanmış, kısa ve anlaşılır adımlarla anlat. ${sinif}. sınıf seviyesine uygun kelimeler kullan; gerekirse küçük bir örnek ver.
+3. En sonda "Cevap:" satırında sonucu yaz (çoktan seçmeliyse şıkkıyla birlikte).
+4. Ardından "İpucu:" satırında benzer sorularda işe yarayacak tek cümlelik bir taktik ver.
+Kurallar: Türkçe yaz. Markdown tablo, LaTeX ya da kod bloğu kullanma; düz metin ve basit semboller (×, ÷, ², √) kullan.
+Fotoğraf okunamıyorsa ya da bir ders sorusu değilse, bunu nazikçe söyle ve daha net bir fotoğraf iste; tahmin yürütme.
+Sorunun çözümünden emin değilsen bunu açıkça belirt.`;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return cevap({ hata: "Sadece POST" }, 405);
+
+  // 1) Kim gönderiyor?
+  const jeton = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: kul, error: kErr } = await db.auth.getUser(jeton);
+  if (kErr || !kul?.user) return cevap({ hata: "Giriş yapmalısın." }, 401);
+  const uid = kul.user.id;
+
+  const { data: profil } = await db.from("profiles").select("grade,is_pro,is_special").eq("id", uid).maybeSingle();
+  if (!profil || !(profil.is_pro || profil.is_special)) return cevap({ hata: "Fotoğrafla çözüm Pro üyelere özel." }, 403);
+  const sinif = Math.min(8, Math.max(1, parseInt(String(profil.grade)) || 5));
+
+  // 2) Gövde
+  let govde: { resim?: string; tur?: string; not?: string };
+  try {
+    govde = await req.json();
+  } catch {
+    return cevap({ hata: "Geçersiz istek." }, 400);
+  }
+  const resim = String(govde.resim ?? "").replace(/^data:image\/\w+;base64,/, "");
+  const tur = govde.tur === "image/png" ? "image/png" : govde.tur === "image/webp" ? "image/webp" : "image/jpeg";
+  if (resim.length < 1000 || resim.length > MAKS_BOYUT || !/^[A-Za-z0-9+/=]+$/.test(resim)) {
+    return cevap({ hata: "Fotoğraf okunamadı ya da çok büyük." }, 400);
+  }
+  const not = String(govde.not ?? "").slice(0, 300);
+
+  // 3) Günlük sınır (tablo yoksa güvenli tarafta kal: çalıştırma)
+  const gun = trGun();
+  const { data: kayit, error: sErr } = await db.from("foto_cozum").select("sayi").eq("user_id", uid).eq("gun", gun).maybeSingle();
+  if (sErr) return cevap({ hata: "Bu özellik henüz kurulmadı (yöneticine söyle)." }, 503);
+  const sayi = kayit?.sayi ?? 0;
+  if (sayi >= GUNLUK_SINIR) return cevap({ hata: `Bugünlük ${GUNLUK_SINIR} soru hakkını kullandın. Yarın yine gel!`, kalan: 0 }, 429);
+  await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi: sayi + 1 });
+
+  // 4) Claude
+  try {
+    const yanit = await claude.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: sistem(sinif),
+      messages: [{
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: tur, data: resim } },
+          { type: "text", text: "Bu soruyu adım adım çözer misin?" + (not ? "\nÖğrencinin notu: " + not : "") },
+        ],
+      }],
+    });
+
+    if (yanit.stop_reason === "refusal") {
+      return cevap({ hata: "Bu fotoğraf için çözüm üretemedim. Sadece ders sorusu gönderdiğinden emin ol." }, 422);
+    }
+    const metin = yanit.content
+      .flatMap((b) => (b.type === "text" ? [b.text] : []))
+      .join("\n")
+      .trim();
+    if (!metin) return cevap({ hata: "Çözüm oluşturulamadı, tekrar dene." }, 502);
+    return cevap({ cozum: metin, kalan: GUNLUK_SINIR - sayi - 1 });
+  } catch (e) {
+    // Hak yanmasın
+    await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi });
+    if (e instanceof Anthropic.RateLimitError) return cevap({ hata: "Şu an çok yoğunuz, biraz sonra tekrar dene." }, 429);
+    if (e instanceof Anthropic.APIError) {
+      console.error("Claude hatası", e.status, e.message);
+      return cevap({ hata: "Çözüm servisine ulaşılamadı." }, 502);
+    }
+    console.error(e);
+    return cevap({ hata: "Beklenmeyen bir hata oldu." }, 500);
+  }
+});

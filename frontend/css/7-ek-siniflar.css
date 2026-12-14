@@ -84,3 +84,12 @@
 .via-indigo-800\/30{--tw-gradient-to:rgba(55,48,163,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),rgba(55,48,163,0.3) var(--tw-gradient-via-position),var(--tw-gradient-to)}
 .via-teal-800\/30{--tw-gradient-to:rgba(17,94,89,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),rgba(17,94,89,0.3) var(--tw-gradient-via-position),var(--tw-gradient-to)}
 .via-violet-800\/30{--tw-gradient-to:rgba(91,33,182,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),rgba(91,33,182,0.3) var(--tw-gradient-via-position),var(--tw-gradient-to)}
+.bg-sky-500\/20{background-color:rgba(14,165,233,0.2)}
+.border-sky-400\/50{border-color:rgba(56,189,248,0.5)}
+.max-h-72{max-height:18rem}
+.sz-dl-kart{min-width:200px}
+.from-indigo-700\/25{--tw-gradient-from:rgba(67,56,202,0.25) var(--tw-gradient-from-position);--tw-gradient-to:rgba(67,56,202,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+.from-rose-700\/30{--tw-gradient-from:rgba(190,18,60,0.3) var(--tw-gradient-from-position);--tw-gradient-to:rgba(190,18,60,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+.from-sky-700\/25{--tw-gradient-from:rgba(3,105,161,0.25) var(--tw-gradient-from-position);--tw-gradient-to:rgba(3,105,161,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+.to-emerald-800\/20{--tw-gradient-to:rgba(6,95,70,0.2) var(--tw-gradient-to-position)}
+.to-sky-800\/20{--tw-gradient-to:rgba(7,89,133,0.2) var(--tw-gradient-to-position)}

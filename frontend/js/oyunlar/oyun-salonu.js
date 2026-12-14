@@ -1,7 +1,7 @@
 "use strict";
 /* Sezan Akademi · oyunlar/oyun-salonu.js */
 /* ---------- Oyun salonu: menü, nasıl oynanır, online ve 2 kişilik modlar ---------- */
-const SZ_OMOD={tek:["🤖","Tek kişilik","Bilgisayara karşı ya da kendi rekoruna"],online:["🌐","Online","Sırada bekleyen biriyle eşleş"],arkadas:["👥","Arkadaşını çağır","Çevrimiçi bir arkadaşına davet gönder"],takim:["🛡️","Takım kur","1v1 / 2v2 / 3v3 takım maçı"],ikili:["📱","Aynı telefonda 2 kişi","Telefonu masaya koy, karşılıklı oynayın"]};
+const SZ_OMOD={tek:["🤖","Tek kişilik","Bilgisayara karşı ya da kendi rekoruna"],online:["🌐","Online","Sırada bekleyen biriyle eşleş"],arkadas:["👥","Arkadaşını çağır","Çevrimiçi bir arkadaşına davet gönder"],takim:["🛡️","Takım kur","1v1 / 2v2 / 3v3 takım maçı"],ikili:["📱","Aynı telefonda 2 kişi","Telefonu masaya koy, karşılıklı oynayın"],sira:["📨","Arkadaşına gönder","Sen şimdi oyna, arkadaşın müsait olunca oynasın"]};
 const SZ_OYUN=[
  {id:"futbol",em:"⚽",ad:"Futbol Düellosu",renk:"from-fuchsia-600/40 to-indigo-700/30",kenar:"border-fuchsia-400/40",kisa:"3'e 3 maç! Soruyu bilen çalım atar, gol atar.",modlar:["tek","online","arkadas","takim","ikili"],
   nasil:[["❓","Her atakta ekrana bir soru gelir. İki taraf da aynı anda cevaplar."],["⚡","Doğru bilen çalım atar ve kaleye ilerler; bilemeyen topu kaptırır."],["🥅","Kaleye yeterince yaklaşınca şut çekilir. 5 gole ilk ulaşan ya da süre bitince önde olan kazanır."],["📱","Aynı telefonda 2 kişi modunda telefonu masaya koyun: biriniz alttan, biriniz üstten oynar. İlk doğru cevaplayan topu rakip kaleye doğru iter."]]},
@@ -15,6 +15,8 @@ const SZ_OYUN=[
   nasil:[["⬅️➡️","Ekrana dokunarak ya da ok tuşlarıyla şerit değiştir."],["⭐","Yoldaki yıldızları topla, puan kazan."],["🪨","Taşa çarparsan soru çıkar; doğru bilirsen canın gitmez."],["🌐","Online modda aynı anda yarışırsınız; canlı skor görünür, süre sonunda önde olan kazanır."]]},
  {id:"labirent",em:"🧭",ad:"Soru Labirenti",renk:"from-cyan-600/40 to-fuchsia-700/30",kenar:"border-cyan-400/40",kisa:"Her kavşakta bir soru: doğru cevap doğru yola!",modlar:["tek","online","arkadas"],
   nasil:[["🌀","Labirentin ortasından başlarsın, çıkış 🏁 uzakta."],["🚪","Her ? kavşağında sınıfına uygun bir soru çıkar."],["✅","Doğru cevap seni doğru yola, yanlış cevap çıkmaza götürür."],["🎯","Jokerler: %50 ve +10 saniye (birer kez). Yanlışsız çıkarsan 3 yıldız!"],["🌐","Online modda aynı anda oynarsınız; kim daha çok puanla çıkarsa kazanır."]]},
+ {id:"aduello",em:"⚔️",ad:"Sıra Sende Düellosu",renk:"from-rose-600/40 to-indigo-700/30",kenar:"border-rose-400/40",kisa:"Arkadaşın çevrimdışı mı? Sen oyna, o sonra aynı soruları çözsün!",modlar:["sira"],
+  nasil:[["📝","Önce sen 5 soruyu çözersin; doğru sayın ve süren kaydedilir."],["📨","Arkadaşına mesajla davet gider. Aynı soruları o da çözer."],["🏆","Çok doğru yapan, eşitlikte daha hızlı olan kazanır. Sonuç ikinize de mesajla gelir."]]},
  {id:"milyoner",em:"💰",ad:"Bilgi Yarışması",renk:"from-amber-600/40 to-violet-700/30",kenar:"border-amber-400/40",kisa:"12 basamak, 3 joker: zirveye çıkabilecek misin?",modlar:["tek"],
   nasil:[["🪜","12 soru var; her basamakta ödül büyür, sorular zorlaşır."],["🛟","4. ve 8. sorular baraj: yanlış yaparsan son barajın puanını alırsın."],["✂️","Jokerler: %50, seyirci ve telefon. Her biri bir kez!"],["🏳️","Emin değilsen çekil, kazandığın puan senin."]]},
  {id:"kelime",em:"🔤",ad:"Günün Kelimesi",renk:"from-emerald-600/40 to-lime-700/30",kenar:"border-emerald-400/40",kisa:"5 harfli gizli kelimeyi 6 denemede bul. Türkçe ve İngilizce!",modlar:["tek"],
@@ -27,11 +29,11 @@ const SZ_OYUN=[
   nasil:[["🂠","Kartlar kapalı gelir. İki kart aç: biri soru, biri cevap."],["🔗","Soru ile doğru cevabı eşleştirirsen kartlar açık kalır."],["⚡","Ne kadar az hamlede bitirirsen o kadar çok bonus puan!"],["🌐","Online modda aynı anda oynarsınız; süre sonunda çok puan toplayan kazanır."]]}
 ];
 const szOyunBul=id=>SZ_OYUN.find(o=>o.id===id);
-const SZ_YENI_OYUN={milyoner:()=>SzBilgiYarismasi,kelime:()=>SzKelimeOyunu,asmaca:()=>SzAdamAsmaca,hikaye:()=>SzHikayeModu};
+const SZ_YENI_OYUN={milyoner:()=>SzBilgiYarismasi,kelime:()=>SzKelimeOyunu,asmaca:()=>SzAdamAsmaca,hikaye:()=>SzHikayeModu,aduello:()=>SzSiraSendeDuello};
 function SzOyunMenu({arkadaslar,onSec,onDavet,u,yonet,onPuan}){const h=e.createElement,[yeni,setYeni]=z(null),[cy,setCy]=z(!1),[ac,setAc]=z(null),[adim,setAdim]=z("nasil"),[dv,setDv]=z(!1);
  const O=ac&&szOyunBul(ac),on=(arkadaslar||[]).filter(a=>a.on);
  const kapat=()=>{setAc(null),setDv(!1)};
- return h(e.Fragment,null,yeni&&h(SZ_YENI_OYUN[yeni](),{u,onPuan,onKapat:()=>setYeni(null)}),h(SzCanliKart,{onAc:()=>setCy(!0)}),cy&&h(SzCanliYarisma,{u,yonetebilir:yonet,onKapat:()=>setCy(!1)}),
+ return h(e.Fragment,null,yeni&&h(SZ_YENI_OYUN[yeni](),{u,onPuan,arkadaslar,onKapat:()=>setYeni(null)}),h(SzCanliKart,{onAc:()=>setCy(!0)}),cy&&h(SzCanliYarisma,{u,yonetebilir:yonet,onKapat:()=>setCy(!1)}),
   h("div",{className:"grid grid-cols-2 sm:grid-cols-3 gap-3"},SZ_OYUN.map(o=>h("button",{key:o.id,onClick:()=>{He.click&&He.click();setAc(o.id),setAdim("nasil"),setDv(!1)},className:"group relative text-left p-4 rounded-3xl border "+o.kenar+" bg-gradient-to-br "+o.renk+" overflow-hidden hover:scale-[1.03] active:scale-95 transition-all"},
    h("div",{className:"absolute -right-4 -bottom-4 text-7xl opacity-20 group-hover:opacity-30 group-hover:rotate-12 transition-all"},o.em),
    h("div",{className:"text-4xl mb-2 relative"},o.em),h("p",{className:"font-black text-sm leading-tight relative"},o.ad),h("p",{className:"text-[10px] text-white/60 mt-1 leading-snug relative line-clamp-2"},o.kisa),
