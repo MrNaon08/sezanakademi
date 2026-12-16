@@ -48,7 +48,7 @@ self.addEventListener("fetch", ev => {
       try {
         const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
         const res = await fetch(req, { signal: ctl.signal }); clearTimeout(t);
-        const c = await caches.open(SURUM); c.put("/index.html", res.clone()).catch(() => {});
+        if (u.pathname === "/" || u.pathname === "/index.html") { const c = await caches.open(SURUM); c.put("/index.html", res.clone()).catch(() => {}); }
         return res;
       } catch (e) {
         return (await caches.match("/index.html")) || (await caches.match("/")) || new Response("<h1>İnternet yok</h1>", { headers: { "Content-Type": "text/html; charset=utf-8" } });
