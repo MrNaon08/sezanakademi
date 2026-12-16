@@ -12,7 +12,7 @@ function szHaftaRapor(veri){const o={g:{},k:{},...(veri||{})},bg=szG(),top=(bas,
 function szRaporMetin(ad,R){const ok=(a,b)=>a>b?"⬆️":a<b?"⬇️":"➡️";
  return["📊 Sezan Akademi haftalık rapor"+(ad?" – "+ad:""),"",
   "📝 Çözülen soru: "+R.bu.n+" "+ok(R.bu.n,R.gecen.n)+" (geçen hafta "+R.gecen.n+")","🎯 Başarı: %"+R.bu.p+" "+ok(R.bu.p,R.gecen.p)+" (geçen hafta %"+R.gecen.p+")","📅 Aktif gün: "+R.bu.akt+"/7",
-  R.guclu.length?"💪 Güçlü: "+R.guclu.map(x=>x.konu+" %"+x.p).join(", "):"",R.zayif.length?"📌 Çalışmalı: "+R.zayif.map(x=>x.konu+" %"+x.p).join(", "):"","","💡 "+R.oneri].filter((x,i,a)=>x!==""||a[i-1]!=="").join("\n")}
+  R.guclu.length?"💪 Güçlü: "+R.guclu.map(x=>x.konu+" %"+x.p).join(", "):"",R.zayif.length?"📌 Çalışmalı: "+R.zayif.map(x=>x.konu+" %"+x.p).join(", "):"","","💡 "+R.oneri,"","📲 Sezan Akademi: https://sezanakademi.onrender.com"].filter((x,i,a)=>x!==""||a[i-1]!=="").join("\n")}
 function SzHaftalikRapor({veri,ad}){const h=e.createElement,R=szHaftaRapor(veri),mx=Math.max(1,...R.gunler.map(x=>x.d+x.y)),[kop,setKop]=z(!1),metin=szRaporMetin(ad,R);
  const fark=(a,b,son)=>{const d=a-b;return h("span",{className:"text-[11px] font-black "+(d>0?"text-emerald-300":d<0?"text-rose-300":"text-white/40")},(d>0?"▲ +":d<0?"▼ ":"= ")+(d||"")+(son||""))};
  const paylas=async()=>{try{if(navigator.share){await navigator.share({title:"Haftalık rapor",text:metin});return}}catch{}try{await navigator.clipboard.writeText(metin);setKop(!0);setTimeout(()=>setKop(!1),1500)}catch{prompt("Raporu kopyala:",metin)}};

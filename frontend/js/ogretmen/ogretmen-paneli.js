@@ -45,7 +45,7 @@ function SzOgretmenPaneli({me}){const h=e.createElement;
  const g=parseInt(sec.seviye)||5,dersler=Object.keys(ce[g]||{}),ozet=uyeler.map(x=>({x,o:szOgOzet(istat[x.user_id]&&istat[x.user_id].veri)}));
  const sinifZayif=(()=>{const t={};uyeler.forEach(x=>{const v=istat[x.user_id]&&istat[x.user_id].veri;v&&v.k&&Object.entries(v.k).forEach(([k,s])=>{t[k]=t[k]||{d:0,y:0,n:0};t[k].d+=s.d;t[k].y+=s.y;t[k].n++})});
   return Object.entries(t).filter(([,s])=>s.d+s.y>=8).map(([k,s])=>({k,p:szOgYuzde(s.d,s.d+s.y),n:s.n})).sort((a,b)=>a.p-b.p).slice(0,5)})();
- const davet="Sezan Akademi'de "+sec.ad+" sınıfına katıl! Uygulamada Ana sayfa → 🏫 Sınıfım → kod: "+sec.kod;
+ const davet="Sezan Akademi'de "+sec.ad+" sınıfına katıl!\n1) https://sezanakademi.onrender.com adresine gir ve giriş yap\n2) Ana sayfa → 🏫 Sınıfım → kod: "+sec.kod;
  const ogrSek=h("div",{className:"space-y-2"},
   h("div",{className:szOgKutu+" flex items-center gap-3"},h("div",{className:"flex-1"},h("p",{className:"text-[10px] font-black text-white/50 uppercase"},"Katılım kodu"),h("p",{"data-og-kod":"1",className:"text-3xl font-black font-mono tracking-widest text-amber-300"},sec.kod)),
    h("button",{onClick:()=>kopyala(davet),className:"px-3 py-2 rounded-xl bg-white/10 text-xs font-black"},"📋 Davet"),h("a",{href:"https://wa.me/?text="+encodeURIComponent(davet),target:"_blank",rel:"noreferrer",className:"px-3 py-2 rounded-xl bg-emerald-600 text-xs font-black"},"💬")),
