@@ -60,7 +60,7 @@ const DOSYALAR = [
   ["ogretmen/ogretmen-paneli.js", "27dfa06023"],
   ["veli/haftalik-rapor.js", "5e2b30eca1"],
   ["senkron/bulut.js", "77ab7f1f0e"],
-  ["sosyal/hakkinda.js", "1cb6530293"],
+  ["sosyal/hakkinda.js", "9e8e06e9aa"],
   ["cevrimdisi/cevrimdisi.js", "7c0376e4a6"],
   ["anlatim/konu-anlatimi.js", "d7e72d4d9f"],
   ["anlatim/icerik-1-4.js", "a7690fd89b"],

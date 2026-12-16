@@ -10,7 +10,7 @@ const SzHakkinda = () => {
   const l = SZ_SOSYAL.filter(s => s.url);
   return e.createElement("div", { className: "bg-slate-900/70 border border-white/10 rounded-3xl p-5 space-y-3" },
     e.createElement("p", { className: "font-black text-white" }, "📢 Bizi takip et"),
-    e.createElement("p", { className: "text-xs text-white/60" }, "Sezan Akademi – 1-8. sınıf online eğitim. Bizi takip et, kanalımıza katıl! \"Sezan\" A harfiyle yazılır."),
+    e.createElement("p", { className: "text-xs text-white/60" }, "Sezan Akademi – 1-8. sınıf online eğitim. Bizi takip et, kanalımıza katıl!"),
     l.map(s => e.createElement("a", {
       key: s.ad, href: s.url, target: "_blank", rel: "noopener",
       className: "flex items-center gap-3 p-3 rounded-2xl text-white font-bold active:scale-95 transition",
