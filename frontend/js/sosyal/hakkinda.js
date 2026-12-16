@@ -2,15 +2,15 @@
 // Link boşsa o düğme gösterilmez.
 const SZ_SOSYAL = [
   { ad: "Instagram", alt: "@sezanakademi", ikon: "📸", url: "https://www.instagram.com/sezanakademi/", renk: "linear-gradient(90deg,#f58529,#dd2a7b,#8134af)", yazi: "Takip et" },
-  { ad: "YouTube", alt: "Ders videoları", ikon: "▶️", url: "", renk: "#e62117", yazi: "Abone ol" },
-  { ad: "WhatsApp Kanalı", alt: "Duyurular", ikon: "💬", url: "", renk: "#1fa855", yazi: "Katıl" }
+  { ad: "YouTube", alt: "Ders videoları", ikon: "▶️", url: "https://youtube.com/@sezanakademioffical", renk: "#e62117", yazi: "Abone ol" },
+  { ad: "WhatsApp Kanalı", alt: "Duyurular", ikon: "💬", url: "https://whatsapp.com/channel/0029Vb7ze53Chq6SPpofqa30", renk: "#1fa855", yazi: "Katıl" }
 ];
 
 const SzHakkinda = () => {
   const l = SZ_SOSYAL.filter(s => s.url);
   return e.createElement("div", { className: "bg-slate-900/70 border border-white/10 rounded-3xl p-5 space-y-3" },
-    e.createElement("p", { className: "font-black text-white" }, "ℹ️ Hakkında"),
-    e.createElement("p", { className: "text-xs text-white/60" }, "Sezan Akademi – 1-8. sınıf online eğitim. \"Sezan\" A harfiyle yazılır. Bize katıl, yeniliklerden ilk sen haberdar ol!"),
+    e.createElement("p", { className: "font-black text-white" }, "📢 Bizi takip et"),
+    e.createElement("p", { className: "text-xs text-white/60" }, "Sezan Akademi – 1-8. sınıf online eğitim. Bizi takip et, kanalımıza katıl! \"Sezan\" A harfiyle yazılır."),
     l.map(s => e.createElement("a", {
       key: s.ad, href: s.url, target: "_blank", rel: "noopener",
       className: "flex items-center gap-3 p-3 rounded-2xl text-white font-bold active:scale-95 transition",
