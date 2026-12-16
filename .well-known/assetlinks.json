@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.sezanakademi.app",
+    "sha256_cert_fingerprints": [
+      "4F:D0:07:07:0D:3A:F9:7A:E1:E4:15:55:4F:99:5E:90:F0:71:A0:FE:91:4D:CB:F4:C1:3F:21:17:E6:B7:A4:DA"
+    ]
+  }
+}]
