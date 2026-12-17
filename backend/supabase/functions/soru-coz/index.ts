@@ -3,7 +3,10 @@
 //  - Sadece giriş yapmış Pro / özel hesaplar kullanabilir.
 //  - Kişi başı günlük sınır: GUNLUK_SINIR (foto_cozum tablosunda sayılır).
 //  - Fotoğraf hiçbir yere kaydedilmez.
-// Gerekli gizli değer (Supabase → Edge Functions → Secrets): ANTHROPIC_API_KEY
+// Gerekli gizli değer (Supabase → Edge Functions → Secrets), biri yeterli:
+//   GEMINI_API_KEY    → Google Gemini (ÜCRETSİZ anahtar: aistudio.google.com) — varsa önce bu kullanılır
+//   ANTHROPIC_API_KEY → Claude (ücretli)
+//   (isteğe bağlı) GEMINI_MODEL → varsayılan "gemini-flash-latest"
 // (SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik verilir.)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
@@ -12,7 +15,72 @@ const GUNLUK_SINIR = 15;
 const MAKS_BOYUT = 5 * 1024 * 1024; // base64 metni için üst sınır
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+const ANTHROPIC_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const claude = ANTHROPIC_KEY ? new Anthropic({ apiKey: ANTHROPIC_KEY }) : null;
+
+class ServisHatasi extends Error {
+  constructor(public durum: number, mesaj: string) { super(mesaj); }
+}
+
+// Google Gemini (ücretsiz katman) ile çözüm
+async function geminiCoz(sistemMetni: string, resim: string, tur: string, istek: string): Promise<string> {
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: sistemMetni }] },
+        contents: [{ role: "user", parts: [{ inline_data: { mime_type: tur, data: resim } }, { text: istek }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
+      }),
+    },
+  );
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    console.error("Gemini hatası", r.status, JSON.stringify(j).slice(0, 500));
+    if (r.status === 429) throw new ServisHatasi(429, "Şu an çok yoğunuz, biraz sonra tekrar dene.");
+    throw new ServisHatasi(502, "Çözüm servisine ulaşılamadı.");
+  }
+  if (j?.promptFeedback?.blockReason) throw new ServisHatasi(422, "Bu fotoğraf için çözüm üretemedim. Sadece ders sorusu gönderdiğinden emin ol.");
+  const parcalar = j?.candidates?.[0]?.content?.parts ?? [];
+  return parcalar.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought).map((p: { text: string }) => p.text).join("\n").trim();
+}
+
+// Claude (ücretli) ile çözüm
+async function claudeCoz(sistemMetni: string, resim: string, tur: string, istek: string): Promise<string> {
+  try {
+    const yanit = await claude!.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: sistemMetni,
+      messages: [{
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: tur as "image/jpeg", data: resim } },
+          { type: "text", text: istek },
+        ],
+      }],
+    });
+    if (yanit.stop_reason === "refusal") {
+      throw new ServisHatasi(422, "Bu fotoğraf için çözüm üretemedim. Sadece ders sorusu gönderdiğinden emin ol.");
+    }
+    return yanit.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
+  } catch (e) {
+    if (e instanceof ServisHatasi) throw e;
+    if (e instanceof Anthropic.RateLimitError) throw new ServisHatasi(429, "Şu an çok yoğunuz, biraz sonra tekrar dene.");
+    if (e instanceof Anthropic.APIError) {
+      console.error("Claude hatası", e.status, e.message);
+      throw new ServisHatasi(502, "Çözüm servisine ulaşılamadı.");
+    }
+    throw e;
+  }
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +106,7 @@ Sorunun çözümünden emin değilsen bunu açıkça belirt.`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return cevap({ hata: "Sadece POST" }, 405);
+  if (!GEMINI_KEY && !claude) return cevap({ hata: "Bu özellik henüz kurulmadı: yapay zekâ anahtarı eklenmemiş (yöneticine söyle)." }, 503);
 
   // 1) Kim gönderiyor?
   const jeton = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -71,41 +140,21 @@ Deno.serve(async (req) => {
   if (sayi >= GUNLUK_SINIR) return cevap({ hata: `Bugünlük ${GUNLUK_SINIR} soru hakkını kullandın. Yarın yine gel!`, kalan: 0 }, 429);
   await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi: sayi + 1 });
 
-  // 4) Claude
+  // 4) Yapay zekâ (önce ücretsiz Gemini, yoksa Claude)
+  const istek = "Bu soruyu adım adım çözer misin?" + (not ? "\nÖğrencinin notu: " + not : "");
   try {
-    const yanit = await claude.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      output_config: { effort: "medium" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: sistem(sinif),
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: tur, data: resim } },
-          { type: "text", text: "Bu soruyu adım adım çözer misin?" + (not ? "\nÖğrencinin notu: " + not : "") },
-        ],
-      }],
-    });
-
-    if (yanit.stop_reason === "refusal") {
-      return cevap({ hata: "Bu fotoğraf için çözüm üretemedim. Sadece ders sorusu gönderdiğinden emin ol." }, 422);
+    const metin = GEMINI_KEY
+      ? await geminiCoz(sistem(sinif), resim, tur, istek)
+      : await claudeCoz(sistem(sinif), resim, tur, istek);
+    if (!metin) {
+      await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi });
+      return cevap({ hata: "Çözüm oluşturulamadı, tekrar dene." }, 502);
     }
-    const metin = yanit.content
-      .flatMap((b) => (b.type === "text" ? [b.text] : []))
-      .join("\n")
-      .trim();
-    if (!metin) return cevap({ hata: "Çözüm oluşturulamadı, tekrar dene." }, 502);
     return cevap({ cozum: metin, kalan: GUNLUK_SINIR - sayi - 1 });
   } catch (e) {
     // Hak yanmasın
     await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi });
-    if (e instanceof Anthropic.RateLimitError) return cevap({ hata: "Şu an çok yoğunuz, biraz sonra tekrar dene." }, 429);
-    if (e instanceof Anthropic.APIError) {
-      console.error("Claude hatası", e.status, e.message);
-      return cevap({ hata: "Çözüm servisine ulaşılamadı." }, 502);
-    }
+    if (e instanceof ServisHatasi) return cevap({ hata: e.message }, e.durum);
     console.error(e);
     return cevap({ hata: "Beklenmeyen bir hata oldu." }, 500);
   }

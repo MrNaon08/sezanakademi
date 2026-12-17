@@ -30,3 +30,10 @@ function SzFotoCozum({u,onKapat}){const h=e.createElement,pro=!!(u&&(u.isPro||u.
    h("div",{"data-fc-cozum":"1",className:"text-sm leading-relaxed whitespace-pre-wrap"},sonuc.cozum),
    h("p",{className:"text-[10px] text-white/40"},"Yapay zekâ ile hazırlandı; nadiren hata yapabilir. Kendin de kontrol et."+(sonuc.kalan!=null?" · Bugün kalan hak: "+sonuc.kalan:""))),
   sonuc&&h("button",{onClick:()=>{setResim(null);setSonuc(null);setNot("")},className:"w-full py-3 rounded-2xl font-black bg-gradient-to-r from-sky-500 to-indigo-600"},"📷 Yeni soru")))}
+// Pro Özel sekmesinin en üstündeki kart
+function SzProFotoKart({u}){const h=e.createElement,[ac,setAc]=z(!1);
+ return h(e.Fragment,null,ac&&h(SzFotoCozum,{u,onKapat:()=>setAc(!1)}),
+  h("button",{"data-pro":"foto",onClick:()=>setAc(!0),className:"w-full mb-4 p-5 rounded-[2rem] border border-sky-400/40 bg-gradient-to-r from-sky-600/40 to-indigo-700/40 text-left flex items-center gap-4 hover:scale-[1.01] active:scale-95 transition-all shadow-xl"},
+   h("div",{className:"text-5xl"},"📸"),
+   h("div",{className:"flex-1"},h("p",{className:"font-black text-lg text-white"},"Fotoğrafla Soru Çöz"),h("p",{className:"text-xs text-white/70"},"Takıldığın sorunun fotoğrafını çek, adım adım çözümünü gör")),
+   h("span",{className:"text-2xl text-white/70"},"›")))}

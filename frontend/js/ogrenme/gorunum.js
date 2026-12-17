@@ -35,10 +35,8 @@ function SzSoruSes({metin,secenek,ders,grade}){const h=e.createElement,[okuyor,s
 function SzCalismaMerkezi({u,onPuan,onBasla}){const h=e.createElement,[ac,setAc]=z(null);if(!u||u.isSpecial)return null;
  const son=szDnmOku(u.id)[0];
  return h("div",{className:"sz-calisma mb-6 grid grid-cols-2 gap-3"},
-  ac==="deneme"&&h(SzDenemeSinavi,{u,onPuan,onKapat:()=>setAc(null)}),ac==="harita"&&h(SzKonuHaritasi,{u,onBasla,onKapat:()=>setAc(null)}),ac==="foto"&&h(SzFotoCozum,{u,onKapat:()=>setAc(null)}),
+  ac==="deneme"&&h(SzDenemeSinavi,{u,onPuan,onKapat:()=>setAc(null)}),ac==="harita"&&h(SzKonuHaritasi,{u,onBasla,onKapat:()=>setAc(null)}),
   h("button",{"data-cm":"deneme",onClick:()=>setAc("deneme"),className:"p-4 rounded-3xl border border-blue-400/40 bg-gradient-to-br from-blue-600/30 to-slate-900 text-left hover:scale-[1.02] transition-all"},
    h("div",{className:"text-3xl"},"📝"),h("p",{className:"font-black mt-1"},"Deneme Sınavı"),h("p",{className:"text-[10px] text-white/60"},son?"Son: "+son.net+" net":"Süreli sınav, net ve puan")),
   h("button",{"data-cm":"harita",onClick:()=>setAc("harita"),className:"p-4 rounded-3xl border border-indigo-400/40 bg-gradient-to-br from-indigo-600/30 to-slate-900 text-left hover:scale-[1.02] transition-all"},
-   h("div",{className:"text-3xl"},"🧭"),h("p",{className:"font-black mt-1"},"Konu Haritası"),h("p",{className:"text-[10px] text-white/60"},"Hangi konuda ustasın?")),
-  h("button",{"data-cm":"foto",onClick:()=>setAc("foto"),className:"col-span-2 p-4 rounded-3xl border border-sky-400/40 bg-gradient-to-r from-sky-600/30 to-indigo-700/30 text-left flex items-center gap-3 hover:scale-[1.01] transition-all"},
-   h("div",{className:"text-3xl"},"📸"),h("div",{className:"flex-1"},h("p",{className:"font-black"},"Fotoğrafla soru çöz"),h("p",{className:"text-[10px] text-white/60"},"Takıldığın sorunun fotoğrafını çek, adım adım çözümü gör")),h("span",{className:"text-[10px] font-black px-2 py-1 rounded-lg bg-amber-500/30 text-amber-200"},u.isPro?"PRO ✓":"PRO")))}
+   h("div",{className:"text-3xl"},"🧭"),h("p",{className:"font-black mt-1"},"Konu Haritası"),h("p",{className:"text-[10px] text-white/60"},"Hangi konuda ustasın?")))}
