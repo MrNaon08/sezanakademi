@@ -6,7 +6,8 @@
 // Gerekli gizli değer (Supabase → Edge Functions → Secrets), biri yeterli:
 //   GEMINI_API_KEY    → Google Gemini (ÜCRETSİZ anahtar: aistudio.google.com) — varsa önce bu kullanılır
 //   ANTHROPIC_API_KEY → Claude (ücretli)
-//   (isteğe bağlı) GEMINI_MODEL → varsayılan "gemini-flash-latest"
+//   (isteğe bağlı) GEMINI_MODEL → önce denenecek model. Bir modelin ücretsiz günlük kotası
+//   dolunca (429) sıradaki ücretsiz modele geçilir: GEMINI_MODELLER listesine bak.
 // (SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik verilir.)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
@@ -16,7 +17,16 @@ const MAKS_BOYUT = 5 * 1024 * 1024; // base64 metni için üst sınır
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
-const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest";
+// Ücretsiz kotalar model başına ayrıdır; biri dolunca sıradakine geçilir.
+const GEMINI_MODELLER = [...new Set([
+  Deno.env.get("GEMINI_MODEL") ?? "",
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-flash-lite-latest",
+  "gemini-2.5-flash-lite",
+  "gemma-3-27b-it",
+  "gemma-3-12b-it",
+].filter(Boolean))];
 const ANTHROPIC_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 const claude = ANTHROPIC_KEY ? new Anthropic({ apiKey: ANTHROPIC_KEY }) : null;
 
@@ -24,29 +34,43 @@ class ServisHatasi extends Error {
   constructor(public durum: number, mesaj: string) { super(mesaj); }
 }
 
-// Google Gemini (ücretsiz katman) ile çözüm
-async function geminiCoz(sistemMetni: string, resim: string, tur: string, istek: string): Promise<string> {
+// Google Gemini (ücretsiz katman) ile çözüm: modelleri sırayla dener
+async function geminiTekModel(model: string, sistemMetni: string, resim: string, tur: string, istek: string) {
+  const gemma = model.startsWith("gemma");
+  // Gemma modelleri ayrı "sistem talimatı" kabul etmez: talimatı mesajın başına ekle
+  const metinParca = gemma ? sistemMetni + "\n\n" + istek : istek;
+  const govde: Record<string, unknown> = {
+    contents: [{ role: "user", parts: [{ inline_data: { mime_type: tur, data: resim } }, { text: metinParca }] }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
+  };
+  if (!gemma) govde.system_instruction = { parts: [{ text: sistemMetni }] };
   const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: sistemMetni }] },
-        contents: [{ role: "user", parts: [{ inline_data: { mime_type: tur, data: resim } }, { text: istek }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
-      }),
-    },
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY }, body: JSON.stringify(govde) },
   );
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    console.error("Gemini hatası", r.status, JSON.stringify(j).slice(0, 500));
-    if (r.status === 429) throw new ServisHatasi(429, "Şu an çok yoğunuz, biraz sonra tekrar dene.");
-    throw new ServisHatasi(502, "Çözüm servisine ulaşılamadı.");
+  return { durum: r.status, ok: r.ok, j };
+}
+
+async function geminiCoz(sistemMetni: string, resim: string, tur: string, istek: string): Promise<string> {
+  let kotaDoldu = false;
+  for (const model of GEMINI_MODELLER) {
+    const { durum, ok, j } = await geminiTekModel(model, sistemMetni, resim, tur, istek);
+    if (!ok) {
+      console.error("Gemini hatası", model, durum, JSON.stringify(j).slice(0, 300));
+      if (durum === 429) { kotaDoldu = true; continue; }       // bu modelin kotası doldu → sıradaki
+      if (durum === 404 || durum === 400 || durum >= 500) continue; // model yok / desteklemiyor / geçici
+      if (durum === 401 || durum === 403) throw new ServisHatasi(502, "Yapay zekâ anahtarı geçersiz (yöneticine söyle).");
+      continue;
+    }
+    if (j?.promptFeedback?.blockReason) throw new ServisHatasi(422, "Bu fotoğraf için çözüm üretemedim. Sadece ders sorusu gönderdiğinden emin ol.");
+    const parcalar = j?.candidates?.[0]?.content?.parts ?? [];
+    const metin = parcalar.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought)
+      .map((p: { text: string }) => p.text).join("\n").trim();
+    if (metin) return metin;
   }
-  if (j?.promptFeedback?.blockReason) throw new ServisHatasi(422, "Bu fotoğraf için çözüm üretemedim. Sadece ders sorusu gönderdiğinden emin ol.");
-  const parcalar = j?.candidates?.[0]?.content?.parts ?? [];
-  return parcalar.filter((p: { text?: string; thought?: boolean }) => p.text && !p.thought).map((p: { text: string }) => p.text).join("\n").trim();
+  if (kotaDoldu) throw new ServisHatasi(429, "Bugünlük ücretsiz yapay zekâ kotası doldu. Yarın tekrar dene.");
+  throw new ServisHatasi(502, "Çözüm servisine ulaşılamadı.");
 }
 
 // Claude (ücretli) ile çözüm
@@ -137,7 +161,8 @@ Deno.serve(async (req) => {
   const { data: kayit, error: sErr } = await db.from("foto_cozum").select("sayi").eq("user_id", uid).eq("gun", gun).maybeSingle();
   if (sErr) return cevap({ hata: "Bu özellik henüz kurulmadı (yöneticine söyle)." }, 503);
   const sayi = kayit?.sayi ?? 0;
-  if (sayi >= GUNLUK_SINIR) return cevap({ hata: `Bugünlük ${GUNLUK_SINIR} soru hakkını kullandın. Yarın yine gel!`, kalan: 0 }, 429);
+  // Yönetici / özel hesaplar sınırsız (deneme yapabilsinler)
+  if (!profil.is_special && sayi >= GUNLUK_SINIR) return cevap({ hata: `Bugünlük ${GUNLUK_SINIR} soru hakkını kullandın. Yarın yine gel!`, kalan: 0 }, 429);
   await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi: sayi + 1 });
 
   // 4) Yapay zekâ (önce ücretsiz Gemini, yoksa Claude)
@@ -150,7 +175,7 @@ Deno.serve(async (req) => {
       await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi });
       return cevap({ hata: "Çözüm oluşturulamadı, tekrar dene." }, 502);
     }
-    return cevap({ cozum: metin, kalan: GUNLUK_SINIR - sayi - 1 });
+    return cevap({ cozum: metin, kalan: profil.is_special ? null : GUNLUK_SINIR - sayi - 1 });
   } catch (e) {
     // Hak yanmasın
     await db.from("foto_cozum").upsert({ user_id: uid, gun, sayi });
