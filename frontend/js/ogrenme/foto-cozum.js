@@ -4,7 +4,7 @@ function szResimKucult(dosya,maks=1600,kalite=.82){return new Promise((ok,red)=>
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);ok(c.toDataURL("image/jpeg",kalite))};img.src=r.result};r.readAsDataURL(dosya)})}
 async function szFotoCozIstek(resim,not){if(!A||!A.functions)throw new Error("Bağlantı yok");
  const{data,error}=await A.functions.invoke("soru-coz",{body:{resim,tur:"image/jpeg",not}});
- if(error){let m="";try{const j=error.context&&await error.context.json();m=j&&j.hata}catch{}throw new Error(m||"Çözüm servisine ulaşılamadı. Biraz sonra tekrar dene.")}
+ if(error){let m="",st=error.context&&error.context.status;try{const j=error.context&&await error.context.json();m=j&&j.hata}catch{}if(!m&&st===404)m="Çözüm servisi henüz yüklenmemiş (Supabase → Edge Functions → soru-coz). Yöneticine söyle.";throw new Error(m||"Çözüm servisine ulaşılamadı. Biraz sonra tekrar dene.")}
  if(!data||!data.cozum)throw new Error(data&&data.hata||"Çözüm alınamadı.");return data}
 function SzFotoCozum({u,onKapat}){const h=e.createElement,pro=!!(u&&(u.isPro||u.isSpecial));
  const[resim,setResim]=z(null),[not,setNot]=z(""),[bek,setBek]=z(!1),[sonuc,setSonuc]=z(null),[hata,setHata]=z(""),[konus,setKonus]=z(!1),inp=oe(null);

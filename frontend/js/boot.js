@@ -54,7 +54,7 @@ const DOSYALAR = [
   ["oyunlar/bilgi-yarismasi.js", "d0372cf189"],
   ["oyunlar/kelime-oyunlari.js", "e52d1da43f"],
   ["oyunlar/hikaye-modu.js", "db951ababd"],
-  ["ogrenme/foto-cozum.js", "9366195e4f"],
+  ["ogrenme/foto-cozum.js", "2cc51ef179"],
   ["sosyal/async-duello.js", "37dafdc698"],
   ["sosyal/calisma-arkadasi.js", "9a22b6647d"],
   ["ogretmen/ogretmen-paneli.js", "27dfa06023"],
