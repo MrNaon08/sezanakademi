@@ -69,7 +69,7 @@ const DOSYALAR = [
   ["profil/dolap-altin-yol.js", "1bf5e6c289"],
   ["mufredat/ingilizce-zor-sorular.js", "8f846bbf00"],
   ["uygulama/geri-tusu.js", "95c06d1b37"],
-  ["uygulama/ana-uygulama.js", "537dd25f9e"],
+  ["uygulama/ana-uygulama.js", "64144e5ba4"],
   ["mufredat/mufredat-duzeltme.js", "5527286e04"],
   ["mufredat/ek-sorular.js", "747fc38c9e"],
   ["mufredat/eksik-konular.js", "b2b919ee13"],

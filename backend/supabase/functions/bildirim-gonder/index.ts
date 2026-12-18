@@ -1,19 +1,49 @@
 // Sezan Akademi · Web Push gönderici (Supabase Edge Function)
 // Uygulama KAPALIYKEN bildirim gönderir.
-//  - {tip:"seri"}                  → her akşam (cron): dün çalışıp bugün çalışmayanlara "serin yanmak üzere"
-//  - Database Webhook (messages)   → yeni mesaj / seri dondurma isteği / hediyesi
-//  - Database Webhook (announcements) → yeni duyuru herkese
-// Gerekli gizli değerler (Supabase → Edge Functions → Secrets): VAPID_PUBLIC, VAPID_PRIVATE, SZ_GIZLI
-// (SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik verilir.)
+//  - {tip:"seri"}            → her akşam (pg_cron): dün çalışıp bugün çalışmayanlara "serin yanmak üzere"
+//  - messages INSERT         → yeni mesaj / seri dondurma isteği / hediyesi / düello
+//  - announcements INSERT    → yeni duyuru herkese
+// KURULUM KENDİLİĞİNDEN: Gizli değer eklemeye gerek yok.
+//  - VAPID anahtarları ilk çağrıda üretilir, sz_sunucu_ayar tablosunda saklanır (sadece sunucu okuyabilir),
+//    açık anahtar app_settings.vapid_public'e yazılır (uygulama buradan okur).
+//  - Tetikleyici şifresi (sz_gizli) SQL kurulumunda üretilir, aynı tablodadır.
+//  (İstenirse Secrets ile ezilebilir: VAPID_PUBLIC, VAPID_PRIVATE, SZ_GIZLI)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-webpush.setVapidDetails(
-  "mailto:" + (Deno.env.get("VAPID_EPOSTA") ?? "bildirim@sezanakademi.app"),
-  Deno.env.get("VAPID_PUBLIC")!,
-  Deno.env.get("VAPID_PRIVATE")!,
-);
+
+const b64url = (b: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+async function ayarOku(anahtar: string): Promise<string | null> {
+  const { data } = await db.from("sz_sunucu_ayar").select("deger").eq("anahtar", anahtar).maybeSingle();
+  return data?.deger ?? null;
+}
+
+let hazir: Promise<{ gizli: string | null }> | null = null;
+async function hazirla() {
+  let pub = Deno.env.get("VAPID_PUBLIC") ?? "", priv = Deno.env.get("VAPID_PRIVATE") ?? "";
+  if (!pub || !priv) {
+    pub = (await ayarOku("vapid_public")) ?? "";
+    priv = (await ayarOku("vapid_private")) ?? "";
+    if (!pub || !priv) {
+      // P-256 anahtar çifti üret (Web Push / VAPID)
+      const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      const yeniPub = b64url(await crypto.subtle.exportKey("raw", k.publicKey));
+      const yeniPriv = (await crypto.subtle.exportKey("jwk", k.privateKey)).d!;
+      // Aynı anda iki çağrı gelirse ilki kazanır
+      await db.from("sz_sunucu_ayar").upsert([{ anahtar: "vapid_public", deger: yeniPub }, { anahtar: "vapid_private", deger: yeniPriv }], { onConflict: "anahtar", ignoreDuplicates: true });
+      pub = (await ayarOku("vapid_public")) ?? yeniPub;
+      priv = (await ayarOku("vapid_private")) ?? yeniPriv;
+    }
+  }
+  // Uygulamanın okuduğu açık anahtar
+  const { data: m } = await db.from("app_settings").select("value").eq("key", "vapid_public").maybeSingle();
+  if (!m || (m.value?.key ?? m.value) !== pub) await db.from("app_settings").upsert({ key: "vapid_public", value: { key: pub } }, { onConflict: "key" });
+  webpush.setVapidDetails("mailto:" + (Deno.env.get("VAPID_EPOSTA") ?? "bildirim@sezanakademi.app"), pub, priv);
+  return { gizli: Deno.env.get("SZ_GIZLI") ?? (await ayarOku("sz_gizli")) };
+}
 
 type Mesaj = { baslik: string; govde: string; etiket: string; url?: string };
 
@@ -39,7 +69,15 @@ async function gonder(kimler: string[] | null, tur: string, m: Mesaj) {
 const trGun = (eksi = 0) => new Date(Date.now() - eksi * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 
 Deno.serve(async (req) => {
-  if (req.headers.get("x-sz-gizli") !== Deno.env.get("SZ_GIZLI")) return new Response("yetkisiz", { status: 401 });
+  let ayar;
+  try {
+    ayar = await (hazir ??= hazirla());
+  } catch (e) {
+    hazir = null;
+    console.error("kurulum", e);
+    return new Response("kurulum hatası: SQL kurulumunu çalıştır", { status: 503 });
+  }
+  if (!ayar.gizli || req.headers.get("x-sz-gizli") !== ayar.gizli) return new Response("yetkisiz", { status: 401 });
   const b = await req.json().catch(() => ({}));
   let sayi = 0;
 
