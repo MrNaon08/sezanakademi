@@ -113,3 +113,7 @@
 .max-h-60{max-height:15rem}
 .text-emerald-100{color:#d1fae5}
 .bg-slate-700\/60{background-color:rgba(51,65,85,0.6)}
+.bg-indigo-600\/20{background-color:rgba(79,70,229,0.2)}
+.min-h-\[7rem\]{min-height:7rem}
+.to-lime-500{--tw-gradient-to:#84cc16 var(--tw-gradient-to-position)}
+.to-lime-700\/30{--tw-gradient-to:rgba(77,124,15,0.3) var(--tw-gradient-to-position)}

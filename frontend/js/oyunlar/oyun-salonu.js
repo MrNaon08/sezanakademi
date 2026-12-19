@@ -27,11 +27,17 @@ const SZ_OYUN=[
   nasil:[["🗺️","Bir macera seç: Bilgi Adası ya da Zaman Makinesi."],["🚪","Her bölümde bir kapı var. 3 sorudan 2'sini bilirsen kapı açılır."],["🏆","10 bölümü bitir, büyük ödülü kazan!"]]},
  {id:"kodlama",em:"🤖",ad:"Kodlama",renk:"from-sky-600/40 to-violet-700/30",kenar:"border-sky-400/40",kisa:"Blokları diz, robotu hedefe götür. Algoritma öğren!",modlar:["tek"],
   nasil:[["🧱","Aşağıdaki bloklardan (⬆️ İleri, ↩️ Sola dön, ↪️ Sağa dön) programını diz."],["▶","Çalıştır'a bas: robot komutları sırayla yapar. Duvara çarparsa baştan dene."],["🔁","7. bölümden sonra Tekrarla bloğu gelir: aynı komutları kısaca tekrar ettir."],["⭐","Az blokla bitirirsen 3 yıldız! 12 bölüm seni bekliyor."]]},
+ {id:"sudoku",em:"🔢",ad:"Sudoku",renk:"from-indigo-600/40 to-violet-700/30",kenar:"border-indigo-400/40",kisa:"Her satır, sütun ve kutuya sayıları birer kez yerleştir.",modlar:["tek"],
+  nasil:[["🔢","Boş bir kareye dokun, alttan sayı seç."],["📏","Her satırda, her sütunda ve her kalın çizgili kutuda bir sayı yalnız bir kez bulunur."],["💡","Takılırsan 3 ipucu hakkın var. Hata yaparsan puanın biraz azalır."],["🌱","4×4'ten başla, 9×9 Zor'a kadar ilerle!"]]},
+ {id:"blok",em:"🧱",ad:"Blok Ustası",renk:"from-orange-600/40 to-amber-700/30",kenar:"border-orange-400/40",kisa:"Parçaları yerleştir, satır ve sütunları patlat!",modlar:["tek"],
+  nasil:[["👆","Alttaki parçalardan birini tahtaya sürükle (ya da parçaya dokunup sonra kareye dokun)."],["💥","Bir satır ya da sütun tamamen dolunca patlar ve puan kazanırsın."],["🔗","Art arda patlatırsan seri bonusu, aynı anda çok satır patlatırsan dev bonus!"],["🧠","Yer kalmayınca bir soruyu bilirsen oyuna devam edersin (oyun başına 1 kez)."]]},
+ {id:"yazim",em:"✍️",ad:"Yazım ve Noktalama",renk:"from-emerald-600/40 to-lime-700/30",kenar:"border-emerald-400/40",kisa:"İki yazımdan doğrusunu seç, TDK kurallarını öğren.",modlar:["tek"],
+  nasil:[["✍️","Ekranda iki yazım çıkar: doğru yazılanı seç."],["⚡","Hızlı turda 60 saniyede olabildiğince çok doğru yap, rekorunu kır."],["📖","Öğrenme modunda konu seç; her sorudan sonra kuralın açıklamasını oku."],["📝","Sonunda yanlışlarını doğrularıyla birlikte tekrar görürsün."]]},
  {id:"hafiza",em:"🃏",ad:"Hafıza Kartları",renk:"from-teal-600/40 to-sky-700/30",kenar:"border-teal-400/40",kisa:"Soruları doğru cevaplarıyla eşleştir.",modlar:["tek","online","arkadas"],
   nasil:[["🂠","Kartlar kapalı gelir. İki kart aç: biri soru, biri cevap."],["🔗","Soru ile doğru cevabı eşleştirirsen kartlar açık kalır."],["⚡","Ne kadar az hamlede bitirirsen o kadar çok bonus puan!"],["🌐","Online modda aynı anda oynarsınız; süre sonunda çok puan toplayan kazanır."]]}
 ];
 const szOyunBul=id=>SZ_OYUN.find(o=>o.id===id);
-const SZ_YENI_OYUN={kodlama:()=>SzKodlamaOyunu,milyoner:()=>SzBilgiYarismasi,kelime:()=>SzKelimeOyunu,asmaca:()=>SzAdamAsmaca,hikaye:()=>SzHikayeModu,aduello:()=>SzSiraSendeDuello};
+const SZ_YENI_OYUN={kodlama:()=>SzKodlamaOyunu,sudoku:()=>SzSudoku,blok:()=>SzBlokUstasi,yazim:()=>SzYazimOyunu,milyoner:()=>SzBilgiYarismasi,kelime:()=>SzKelimeOyunu,asmaca:()=>SzAdamAsmaca,hikaye:()=>SzHikayeModu,aduello:()=>SzSiraSendeDuello};
 function SzOyunMenu({arkadaslar,onSec,onDavet,u,yonet,onPuan}){const h=e.createElement,[yeni,setYeni]=z(null),[cy,setCy]=z(!1),[ac,setAc]=z(null),[adim,setAdim]=z("nasil"),[dv,setDv]=z(!1);
  const O=ac&&szOyunBul(ac),on=(arkadaslar||[]).filter(a=>a.on);
  const kapat=()=>{setAc(null),setDv(!1)};
