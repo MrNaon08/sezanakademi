@@ -1,6 +1,7 @@
-# TASLAK · Bildirim Paketi (henüz eklenmedi)
+# Bildirim Paketi (UYGULANDI · 19 Aralık 2026)
 
-Durum: **taslak** — kullanıcı "bildirim paketini ekle" deyince uygulanacak.
+Durum: **uygulandı**. Kod: frontend/js/bildirim/bildirimler.js, backend/supabase/functions/bildirim-gonder. Veritabanı kurulumu (SQL) sohbette verildi, depoda tutulmaz.
+Not: "Günlük ödül" bildirimi mevcut Günlük Kredi ödülüne bağlandı.
 Altyapı hazır: `push_abonelik`, `sz_sunucu_ayar`, `bildirim-gonder` (VAPID kendiliğinden), messages/announcements tetikleyicileri, 19:00 seri cron.
 
 ## 0. Ayarlar → Bildirimler: şalterler (önce bu)

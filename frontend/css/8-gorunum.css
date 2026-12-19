@@ -59,3 +59,17 @@ html.sz-yazi-b .text-\[11px\]{font-size:12.5px!important}html.sz-yazi-cb .text-\
 html.sz-yazi-b .text-\[12px\]{font-size:13.5px!important}html.sz-yazi-cb .text-\[12px\]{font-size:15px!important}
 .sz-gece-filtre{position:fixed;inset:0;z-index:9999;pointer-events:none;background:rgba(255,150,40,.16);mix-blend-mode:multiply}
 html.sz-acik .fixed.inset-0.pointer-events-none{background:#f1f5f9!important;opacity:.55}
+/* ===== Okuma kolaylığı (Ayarlar → Görünüm ve okuma) ===== */
+@font-face{font-family:SzLexend;font-style:normal;font-weight:400 500;font-display:swap;src:url(../fonts/lexend-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:SzLexend;font-style:normal;font-weight:400 500;font-display:swap;src:url(../fonts/lexend-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:SzLexend;font-style:normal;font-weight:600 900;font-display:swap;src:url(../fonts/lexend-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:SzLexend;font-style:normal;font-weight:600 900;font-display:swap;src:url(../fonts/lexend-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:SzDisleksi;font-style:normal;font-weight:400 500;font-display:swap;src:url(../fonts/opendyslexic-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:SzDisleksi;font-style:normal;font-weight:600 900;font-display:swap;src:url(../fonts/opendyslexic-latin-700-normal.woff2) format("woff2")}
+html.sz-font-okuma body,html.sz-font-okuma body *:not(svg):not(path){font-family:SzLexend,system-ui,sans-serif!important}
+html.sz-font-disleksi body,html.sz-font-disleksi body *:not(svg):not(path){font-family:SzDisleksi,system-ui,sans-serif!important}
+html.sz-satir-genis p,html.sz-satir-genis li,html.sz-satir-genis label,html.sz-satir-genis blockquote,html.sz-satir-genis textarea{line-height:1.95!important}
+html.sz-harf-genis body *:not(svg):not(path){letter-spacing:.05em!important;word-spacing:.14em!important}
+html.sz-az-hareket *,html.sz-az-hareket *::before,html.sz-az-hareket *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+#sz-cetvel{position:fixed;left:0;right:0;top:45%;height:3.4em;pointer-events:none;z-index:9998;box-shadow:0 0 0 100vmax rgba(2,6,23,.55);border-top:2px solid rgba(251,191,36,.8);border-bottom:2px solid rgba(251,191,36,.8)}
+.sz-onizle{transition:none}

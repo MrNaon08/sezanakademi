@@ -93,3 +93,8 @@
 .from-sky-700\/25{--tw-gradient-from:rgba(3,105,161,0.25) var(--tw-gradient-from-position);--tw-gradient-to:rgba(3,105,161,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
 .to-emerald-800\/20{--tw-gradient-to:rgba(6,95,70,0.2) var(--tw-gradient-to-position)}
 .to-sky-800\/20{--tw-gradient-to:rgba(7,89,133,0.2) var(--tw-gradient-to-position)}
+.bg-indigo-600\/30{background-color:rgba(79,70,229,0.3)}
+.from-fuchsia-600\/30{--tw-gradient-from:rgba(192,38,211,0.3) var(--tw-gradient-from-position);--tw-gradient-to:rgba(192,38,211,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}
+.to-amber-500\/20{--tw-gradient-to:rgba(245,158,11,0.2) var(--tw-gradient-to-position)}
+.to-yellow-500\/10{--tw-gradient-to:rgba(234,179,8,0.1) var(--tw-gradient-to-position)}
+.z-\[125\]{z-index:125}

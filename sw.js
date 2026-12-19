@@ -86,13 +86,20 @@ self.addEventListener("push", ev => {
     tag: d.etiket || "sezan", renotify: true, data: { url: d.url || "/" }
   }));
 });
-// Bildirime dokununca uygulamayı aç / öne getir
+// Bildirime dokununca uygulamayı aç / öne getir ve doğru sayfaya git (?git=friends gibi)
 self.addEventListener("notificationclick", ev => {
   ev.notification.close();
-  const hedef = (ev.notification.data && ev.notification.data.url) || "/";
+  const hedef = new URL((ev.notification.data && ev.notification.data.url) || "/", self.location.origin);
+  const git = hedef.searchParams.get("git");
   ev.waitUntil((async () => {
     const L = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const c of L) { if ("focus" in c) { c.focus(); return; } }
-    if (self.clients.openWindow) await self.clients.openWindow(hedef);
+    for (const c of L) {
+      if (!("focus" in c)) continue;
+      await c.focus();
+      if (git) c.postMessage({ tip: "sz-git", hedef: git });
+      else if (hedef.hash && !c.url.endsWith(hedef.hash) && "navigate" in c) await c.navigate(hedef.href).catch(() => {});
+      return;
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(hedef.href);
   })());
 });
