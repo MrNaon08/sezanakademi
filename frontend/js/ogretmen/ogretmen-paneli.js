@@ -13,7 +13,7 @@ const szOgGirdi="w-full p-3 rounded-xl bg-white/5 border border-white/15 text-sm
 
 function SzOgretmenPaneli({me}){const h=e.createElement;
  const[siniflar,setSiniflar]=z(null),[yok,setYok]=z(!1),[sec,setSec]=z(null),[uyeler,setUyeler]=z([]),[istat,setIstat]=z({}),[odevler,setOdevler]=z([]),[teslim,setTeslim]=z([]),[sek,setSek]=z("ogr"),
-  [yeniAd,setYeniAd]=z(""),[yeniSv,setYeniSv]=z(String(parseInt(me&&me.grade)||5)),[od,setOd]=z(null),[acikOdev,setAcikOdev]=z(null),[msj,setMsj]=z("");
+  [yeniAd,setYeniAd]=z(""),[yeniSv,setYeniSv]=z(String(parseInt(me&&me.grade)||5)),[od,setOd]=z(null),[acikOdev,setAcikOdev]=z(null),[msj,setMsj]=z(""),[banka,setBanka]=z(!1);
  const yukle=async()=>{if(!A)return;const{data,error}=await A.from("siniflar").select("*").eq("ogretmen_id",me.id).order("created_at",{ascending:!1});if(error){szTabloYok(error)?setYok(!0):setMsj(error.message);setSiniflar([]);return}setSiniflar(data||[])};
  te(()=>{yukle()},[me&&me.id]);
  const detay=async S=>{setSec(S);setSek("ogr");setMsj("");const[u,o]=await Promise.all([A.from("sinif_uyeleri").select("*").eq("sinif_id",S.id),A.from("sinif_odevleri").select("*").eq("sinif_id",S.id).order("created_at",{ascending:!1})]);
@@ -24,8 +24,13 @@ function SzOgretmenPaneli({me}){const h=e.createElement;
   const{error}=await A.from("siniflar").insert({ogretmen_id:me.id,ogretmen_ad:me.name||"",ad,seviye:yeniSv,kod});if(error)return setMsj(szTabloYok(error)?"Önce Supabase kurulumu yapılmalı.":"Oluşturulamadı: "+error.message);setYeniAd("");setMsj("✅ Sınıf oluşturuldu. Kodu öğrencilerine ver.");yukle()};
  const sinifSil=async S=>{if(!confirm(S.ad+" silinsin mi? Ödevler ve üyelikler de silinir."))return;await A.from("siniflar").delete().eq("id",S.id);setSec(null);yukle()};
  const cikar=async x=>{if(!confirm(x.user_name+" sınıftan çıkarılsın mı?"))return;await A.from("sinif_uyeleri").delete().eq("sinif_id",sec.id).eq("user_id",x.user_id);detay(sec)};
- const odevVer=async()=>{if(!od||!od.ders||!od.konu)return setMsj("Ders ve konu seç.");const{error}=await A.from("sinif_odevleri").insert({sinif_id:sec.id,baslik:(od.baslik||"").trim()||od.konu,ders:od.ders,konu:od.konu,soru_sayisi:od.n||10,son_tarih:od.son||null});
-  if(error)return setMsj("Ödev verilemedi: "+error.message);setOd(null);setMsj("✅ Ödev verildi.");detay(sec)};
+ const odevVer=async()=>{if(!od)return;let satir;
+  if(od.kaynak==="banka"){const ids=od.secili||[];if(!ids.length)return setMsj("Bankandan en az 1 soru seç.");const{data:Q,error:e1}=await A.from("ogretmen_sorular").select("*").in("id",ids);if(e1||!Q||!Q.length)return setMsj("Sorular alınamadı"+(e1?": "+e1.message:"."));
+   const sor=ids.map(i=>Q.find(x=>x.id===i)).filter(Boolean).map(szBankaSoru),ders=od.ders||sor[0].ders||"Genel",konu=od.konu||(sor.every(x=>x.konu&&x.konu===sor[0].konu)?sor[0].konu:"Öğretmen soruları");
+   satir={sinif_id:sec.id,baslik:(od.baslik||"").trim()||"✍️ "+ders+" · öğretmenin soruları",ders,konu,soru_sayisi:sor.length,son_tarih:od.son||null,sorular:sor}}
+  else{if(!od.ders||!od.konu)return setMsj("Ders ve konu seç.");satir={sinif_id:sec.id,baslik:(od.baslik||"").trim()||od.konu,ders:od.ders,konu:od.konu,soru_sayisi:od.n||10,son_tarih:od.son||null}}
+  const{error}=await A.from("sinif_odevleri").insert(satir);
+  if(error)return setMsj(/sorular/.test(error.message||"")?"Kendi sorularınla ödev vermek için yöneticinin Supabase kurulumunu yapması gerekiyor.":"Ödev verilemedi: "+error.message);setOd(null);setMsj("✅ Ödev verildi.");detay(sec)};
  const odevSil=async O=>{if(!confirm("Ödev silinsin mi?"))return;await A.from("sinif_odevleri").delete().eq("id",O.id);detay(sec)};
  const kopyala=async t=>{try{await navigator.clipboard.writeText(t);setMsj("📋 Kopyalandı")}catch{prompt("Kopyala:",t)}};
  const baslik=h("div",{className:"flex items-center gap-3 mb-4"},sec&&h("button",{onClick:()=>{setSec(null);setMsj("")},"data-og":"geri",className:"w-10 h-10 rounded-xl bg-white/10 font-black"},"←"),
@@ -34,7 +39,9 @@ function SzOgretmenPaneli({me}){const h=e.createElement;
  if(yok)return h("div",{className:"sz-ogretmen"},baslik,h("div",{className:szOgKutu+" text-sm text-amber-200"},"Öğretmen paneli için yöneticinin Supabase'de sınıf tablolarını kurması gerekiyor."));
  if(siniflar===null)return h("div",{className:"sz-ogretmen"},baslik,h("p",{className:"text-white/50 text-sm"},"Yükleniyor…"));
  // Sınıf listesi
+ if(banka)return h(SzSoruBankasi,{me,onKapat:()=>setBanka(!1)});
  if(!sec)return h("div",{className:"sz-ogretmen space-y-3"},baslik,mesaj,
+  h("button",{"data-og":"banka",onClick:()=>{setMsj("");setBanka(!0)},className:"w-full "+szOgKutu+" flex items-center gap-3 text-left"},h("span",{className:"text-3xl"},"📚"),h("div",{className:"flex-1"},h("p",{className:"font-black"},"Soru Bankam"),h("p",{className:"text-[11px] text-white/50"},"Kendi sorularını yaz, sınıfına test olarak gönder")),h("span",{className:"text-white/40 font-black"},"›")),
   h("div",{className:szOgKutu+" space-y-2"},h("p",{className:"font-black text-sm"},"➕ Yeni sınıf"),h("input",{value:yeniAd,onChange:x=>setYeniAd(x.target.value),maxLength:40,placeholder:"Sınıf adı (ör. 6-A)","data-og":"ad",className:szOgGirdi}),
    h("div",{className:"flex gap-2"},h("select",{value:yeniSv,onChange:x=>setYeniSv(x.target.value),className:szOgGirdi+" flex-1"},[1,2,3,4,5,6,7,8].map(g=>h("option",{key:g,value:String(g),className:"text-black"},g+". sınıf"))),
     h("button",{onClick:olustur,"data-og":"olustur",className:"px-5 rounded-xl bg-emerald-600 font-black text-sm"},"Oluştur"))),
@@ -58,10 +65,11 @@ function SzOgretmenPaneli({me}){const h=e.createElement;
  const konular=od&&od.ders?Object.keys((ce[g]||{})[od.ders]||{}):[];
  const odevSek=h("div",{className:"space-y-2"},
   od?h("div",{className:szOgKutu+" space-y-2"},h("p",{className:"font-black text-sm"},"📝 Yeni ödev"),
+   h("div",{className:"grid grid-cols-2 gap-2"},[["hazir","🎲 Hazır sorular"],["banka","✍️ Kendi sorularım"]].map(([k,t])=>h("button",{key:k,"data-og-kaynak":k,onClick:()=>setOd({...od,kaynak:k}),className:"py-2 rounded-xl text-xs font-black border "+((od.kaynak||"hazir")===k?"bg-indigo-600 border-indigo-400":"bg-white/5 border-white/10")},t))),
    h("select",{value:od.ders||"","data-og":"ders",onChange:x=>setOd({...od,ders:x.target.value,konu:""}),className:szOgGirdi},h("option",{value:"",className:"text-black"},"Ders seç"),dersler.map(d=>h("option",{key:d,value:d,className:"text-black"},d))),
-   h("select",{value:od.konu||"","data-og":"konu",onChange:x=>setOd({...od,konu:x.target.value}),className:szOgGirdi},h("option",{value:"",className:"text-black"},"Konu seç"),konular.map(k=>h("option",{key:k,value:k,className:"text-black"},k))),
+   od.kaynak==="banka"?h(SzBankaSec,{ders:od.ders,secili:od.secili||[],onDegis:L=>setOd({...od,secili:L})}):h("select",{value:od.konu||"","data-og":"konu",onChange:x=>setOd({...od,konu:x.target.value}),className:szOgGirdi},h("option",{value:"",className:"text-black"},"Konu seç"),konular.map(k=>h("option",{key:k,value:k,className:"text-black"},k))),
    h("input",{value:od.baslik||"",onChange:x=>setOd({...od,baslik:x.target.value}),maxLength:60,placeholder:"Başlık (isteğe bağlı)",className:szOgGirdi}),
-   h("div",{className:"grid grid-cols-2 gap-2"},h("select",{value:od.n||10,onChange:x=>setOd({...od,n:+x.target.value}),className:szOgGirdi},[5,10,15,20].map(n=>h("option",{key:n,value:n,className:"text-black"},n+" soru"))),
+   h("div",{className:"grid grid-cols-2 gap-2"},od.kaynak==="banka"?h("p",{className:szOgGirdi+" text-center text-white/60"},(od.secili||[]).length+" soru"):h("select",{value:od.n||10,onChange:x=>setOd({...od,n:+x.target.value}),className:szOgGirdi},[5,10,15,20].map(n=>h("option",{key:n,value:n,className:"text-black"},n+" soru"))),
     h("input",{type:"date",value:od.son||"",onChange:x=>setOd({...od,son:x.target.value}),className:szOgGirdi})),
    h("div",{className:"grid grid-cols-2 gap-2"},h("button",{onClick:odevVer,"data-og":"odev-ver",className:"py-3 rounded-xl bg-emerald-600 font-black text-sm"},"Ödevi ver"),h("button",{onClick:()=>setOd(null),className:"py-3 rounded-xl bg-white/10 font-black text-sm"},"Vazgeç"))):
    h("button",{onClick:()=>setOd({n:10}),"data-og":"odev-yeni",className:"w-full py-3 rounded-2xl bg-indigo-600 font-black text-sm"},"➕ Ödev ver"),
@@ -103,6 +111,6 @@ function SzSinifOdev({u,onPuan}){const h=e.createElement,uid=u&&u.id;
   ac&&h("div",{className:"px-5 pb-5 space-y-2"},msj&&h("p",{"data-snf-msj":"1",className:"text-xs font-bold text-amber-200"},msj),
    odevler.map(O=>{const t=teslim[O.id],gec=O.son_tarih&&O.son_tarih<szG();return h("div",{key:O.id,"data-snf-odev":O.id,className:"flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/10"},
     h("div",{className:"flex-1 min-w-0"},h("p",{className:"font-black text-sm truncate"},O.baslik),h("p",{className:"text-[10px] text-white/50"},O.ders+" · "+O.soru_sayisi+" soru"+(O.son_tarih?" · son: "+szOgTarih(O.son_tarih):"")+(gec&&!t?" · süresi geçti":""))),
-    t?h("span",{className:"text-xs font-black text-emerald-300"},"✅ "+t.dogru+"/"+t.soru):h("button",{"data-snf-basla":O.id,onClick:()=>{const S=siniflar.find(s=>s.id===O.sinif_id),g=parseInt(S&&S.seviye)||szOySinif(u);setSon(null);setOyna({O,S:szKonuSorular(g,O.ders,O.konu,O.soru_sayisi||10)})},className:"px-3 py-2 rounded-xl bg-indigo-600 text-xs font-black"},"Başla"))}),
+    t?h("span",{className:"text-xs font-black text-emerald-300"},"✅ "+t.dogru+"/"+t.soru):h("button",{"data-snf-basla":O.id,onClick:()=>{const S=siniflar.find(s=>s.id===O.sinif_id),g=parseInt(S&&S.seviye)||szOySinif(u);setSon(null);setOyna({O,S:Array.isArray(O.sorular)&&O.sorular.length?szBankaOyna(O.sorular):szKonuSorular(g,O.ders,O.konu,O.soru_sayisi||10)})},className:"px-3 py-2 rounded-xl bg-indigo-600 text-xs font-black"},"Başla"))}),
    h("div",{className:"flex gap-2 pt-1"},h("input",{value:kod,onChange:x=>setKod(x.target.value.toUpperCase()),maxLength:8,placeholder:"Sınıf kodu","data-snf":"kod",className:szOgGirdi+" font-mono uppercase"}),h("button",{onClick:katil,"data-snf":"katil",className:"px-4 rounded-xl bg-emerald-600 font-black text-sm"},"Katıl")),
    siniflar.map(S=>h("div",{key:S.id,className:"flex items-center text-[11px] text-white/50"},h("span",{className:"flex-1"},"🏫 "+S.ad+(S.ogretmen_ad?" · "+S.ogretmen_ad:"")),h("button",{onClick:()=>ayril(S),className:"text-rose-300 font-bold"},"Ayrıl")))))}

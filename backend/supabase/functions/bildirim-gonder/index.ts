@@ -4,7 +4,7 @@
 //   - {tip:"seri"}      → her akşam 19:00: dün çalışıp bugün çalışmayanlara "serin yanmak üzere"
 //   - {tip:"saatlik"}   → her saat başı → kişisel hatırlatma saati, sessiz saatte bekleyenler,
 //                         08 günün sorusu, 12 günlük kredi, 17 ödev teslim hatırlatma,
-//                         pazar 18 lig haftası bitiyor, pazar 19 veli haftalık rapor
+//                         18 sınav hatırlatma, pazar 18 lig haftası bitiyor, pazar 19 veli haftalık rapor
 //  Tetikleyiciler (veritabanı):
 //   - messages / announcements / friendships / sinif_odevleri INSERT
 //   - {tip:"pro", kim}  → Pro onaylandı
@@ -162,12 +162,30 @@ async function saatlik() {
     }
   }
 
+  if (s === 18) n += await sinavHatirlat();
+
   if (gun === 0 && s === 18) {
     const { data: L } = await db.from("profiles").select("id").eq("lig_hafta", trPazartesi()).gt("lig_xp", 0).limit(20000);
     n += await gonder((L ?? []).map((x) => x.id as string), "lig", { baslik: "⏳ Lig haftası bu gece bitiyor!", govde: "Son saatler! Birkaç soru çöz, bir üst lige çık.", etiket: "lig-bitis", url: "/?git=leaderboard" });
   }
 
   if (gun === 0 && s === 19) n += await veliRapor();
+  return n;
+}
+
+// 🗓️ Öğrencinin eklediği sınavlar (bulut yedeğindeki sz_sinav_<uid>) → bir gün önce akşam
+const SNV_TUR: Record<string, string> = { yazili: "yazılısı", deneme: "denemesi", sozlu: "sözlüsü", proje: "proje teslimi", quiz: "kısa sınavı" };
+async function sinavHatirlat() {
+  const yarin = new Date(Date.now() + 864e5).toLocaleDateString("sv-SE", { timeZone: TZ });
+  const { data } = await db.from("kullanici_veri").select("user_id,veri").like("anahtar", "sz_sinav_%").limit(20000);
+  let n = 0;
+  for (const r of data ?? []) {
+    let L: { ders?: string; tarih?: string; tur?: string }[] = [];
+    try { L = JSON.parse(String(r.veri ?? "[]")); } catch { continue; }
+    const x = Array.isArray(L) ? L.find((k) => k && k.tarih === yarin) : null;
+    if (!x) continue;
+    n += await gonder([r.user_id], "sinav", { baslik: `🗓️ Yarın ${x.ders ?? ""} ${SNV_TUR[x.tur ?? ""] ?? "sınavın"} var!`, govde: "Kısa bir tekrar testi çöz, sonra erken uyu. Başarılar! 🍀", etiket: "sinav", url: "/?git=dashboard" });
+  }
   return n;
 }
 

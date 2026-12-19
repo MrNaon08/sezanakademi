@@ -6,8 +6,9 @@ const szG=d=>{const x=d?new Date(d):new Date();return x.getFullYear()+"-"+String
  szGEk=(g,n)=>{const x=new Date(g+"T12:00:00");x.setDate(x.getDate()+n);return szG(x)},
  szPzt=g=>{const x=new Date((g||szG())+"T12:00:00"),w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return szG(x)},
  szIstK=uid=>"sz_ist_"+(uid||"x"),
- szIstOku=uid=>{try{const o=JSON.parse(localStorage.getItem(szIstK(uid))||"{}");return{g:o.g||{},k:o.k||{},yd:o.yd||[],ogr:o.ogr||0,hedef:o.hedef||0,hk:o.hk||{},mo:o.mo||{}}}catch{return{g:{},k:{},yd:[],ogr:0,hedef:0,hk:{},mo:{}}}},
- szIstYaz=(uid,o)=>{try{const sinir=szGEk(szG(),-120);Object.keys(o.g).forEach(k=>{k<sinir&&delete o.g[k]});localStorage.setItem(szIstK(uid),JSON.stringify(o))}catch{}window.dispatchEvent(new Event("sz-ist"))},
+ szIstOku=uid=>{try{const o=JSON.parse(localStorage.getItem(szIstK(uid))||"{}");return{g:o.g||{},k:o.k||{},yd:o.yd||[],ogr:o.ogr||0,hedef:o.hedef||0,hk:o.hk||{},mo:o.mo||{},ar:o.ar||{},ard:o.ard||{}}}catch{return{g:{},k:{},yd:[],ogr:0,hedef:0,hk:{},mo:{},ar:{},ard:{}}}},
+ szEgYil=g=>{const y=+String(g).slice(0,4),m=+String(g).slice(5,7);return m>=9?y+"-"+(y+1):(y-1)+"-"+y},
+ szIstYaz=(uid,o)=>{try{const sinir=szGEk(szG(),-120),as=szGEk(szG(),-800);o.ar=o.ar||{};o.ard=o.ard||{};Object.keys(o.g).forEach(k=>{if(k<sinir){const v=o.g[k]||{},yk=szEgYil(k),D=o.ard[yk]||(o.ard[yk]={});if(!o.ar[k]){o.ar[k]=[v.d||0,v.y||0];Object.entries(v.dr||{}).forEach(([dd,x])=>{const t=D[dd]||(D[dd]=[0,0]);t[0]+=x.d||0;t[1]+=x.y||0})}delete o.g[k]}});Object.keys(o.ar).forEach(k=>{k<as&&delete o.ar[k]});localStorage.setItem(szIstK(uid),JSON.stringify(o))}catch{}window.dispatchEvent(new Event("sz-ist"))},
  szSoruId=q=>{let h=0;const t=String(q||"");for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return"q"+(h>>>0).toString(36)},
  szYdAdim=[1,3,7];
 function szHedefKontrol(o,bg,ms){const gg=o.g[bg];if(gg&&o.hedef&&gg.d+gg.y>=o.hedef&&!o.hk[bg]){o.hk[bg]=1;setTimeout(()=>window.dispatchEvent(new CustomEvent("sz-hedef",{detail:{hedef:o.hedef}})),ms||0)}}

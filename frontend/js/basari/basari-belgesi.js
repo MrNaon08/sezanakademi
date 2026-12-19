@@ -58,7 +58,7 @@ function SzBelgeGoster({u,b,tarih,onKapat}){const h=e.createElement,[url,setUrl]
    paylasVar?h("button",{onClick:paylas,className:"py-3 rounded-xl bg-emerald-600 font-black text-sm"},"📤 Paylaş"):null,
    h("button",{onClick:yazdir,disabled:!url,className:"py-3 rounded-xl bg-white/10 font-black text-sm"},"🖨️ Yazdır"),
    h("button",{onClick:onKapat,className:"py-3 rounded-xl bg-white/10 font-black text-sm"},"✕ Kapat"))))}
-function SzBasariBelgeleri({u}){const h=e.createElement,uid=u&&u.id,[ac,setAc]=z(!1),[sec,setSec]=z(null);
+function SzBasariBelgeleri({u}){const h=e.createElement,uid=u&&u.id,[ac,setAc]=z(!1),[sec,setSec]=z(null),[yil,setYil]=z(!1);
  if(typeof szIstKullan=="function")szIstKullan(uid);
  if(!uid||u.isSpecial)return null;const v=szBelgeVeri(u),kaz=SZ_BELGE.filter(b=>b[4](v)).map(b=>b[0]),tar=szBelgeTarih(uid,kaz);
  return h("div",{className:"sz-belge mb-4"},
@@ -66,4 +66,6 @@ function SzBasariBelgeleri({u}){const h=e.createElement,uid=u&&u.id,[ac,setAc]=z
    h("span",{className:"text-4xl"},"🏅"),h("div",{className:"flex-1"},h("p",{className:"font-black"},"Başarı Belgelerim"),h("p",{className:"text-[11px] text-white/60"},kaz.length+" / "+SZ_BELGE.length+" belge kazandın • indir, yazdır, paylaş")),h("span",{className:"text-white/50 font-black"},ac?"▲":"▼")),
   ac?h("div",{className:"grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2"},SZ_BELGE.map(b=>{const var_=kaz.includes(b[0]);return h("button",{key:b[0],"data-belge-k":b[0],disabled:!var_,onClick:()=>setSec(b),className:"p-3 rounded-2xl border text-left "+(var_?"bg-amber-500/15 border-amber-400/50":"bg-white/5 border-white/10 opacity-50")},
    h("div",{className:"text-2xl"},var_?b[1]:"🔒"),h("p",{className:"text-xs font-black mt-1"},b[2]),h("p",{className:"text-[10px] text-white/60"},b[3]),var_?h("p",{className:"text-[10px] font-black text-amber-300 mt-1"},"📜 Belgeyi gör"):null)})):null,
+  ac?h("button",{"data-yil":"simdi",onClick:()=>setYil(!0),className:"w-full mt-2 p-3 rounded-2xl bg-gradient-to-r from-indigo-600/40 to-fuchsia-600/30 border border-fuchsia-400/40 text-sm font-black"},"🎬 Bu yılki özetim (şimdiye kadar)"):null,
+  yil?h(SzYilOzeti,{u,onKapat:()=>setYil(!1)}):null,
   sec?h(SzBelgeGoster,{u,b:sec,tarih:tar[sec[0]]||new Date().toISOString().slice(0,10),onKapat:()=>setSec(null)}):null)}

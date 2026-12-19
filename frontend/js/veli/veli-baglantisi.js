@@ -4,7 +4,7 @@
 function szIstBirlestir(a,b){const o={g:{...a.g},k:{...a.k},hk:{...(a.hk||{}),...(b.hk||{})},mo:{...(b.mo||{}),...(a.mo||{})},hedef:a.hedef||b.hedef||0,ogr:Math.max(a.ogr||0,b.ogr||0),yd:[...(a.yd||[])]};
  Object.entries(b.g||{}).forEach(([d,v])=>{const x=o.g[d];if(!x||(v.d+v.y)>(x.d+x.y))o.g[d]=v});
  Object.entries(b.k||{}).forEach(([k,v])=>{const x=o.k[k];if(!x||(v.d+v.y)>(x.d+x.y))o.k[k]=v});
- const ids=new Set(o.yd.map(x=>x.id));(b.yd||[]).forEach(x=>{ids.has(x.id)||o.yd.push(x)});o.yd=o.yd.slice(0,250);return o}
+ const ids=new Set(o.yd.map(x=>x.id));(b.yd||[]).forEach(x=>{ids.has(x.id)||o.yd.push(x)});o.yd=o.yd.slice(0,250);o.ar={...(b.ar||{}),...(a.ar||{})};o.ard={...(b.ard||{})};Object.entries(a.ard||{}).forEach(([y,D])=>{const t=x=>Object.values(x||{}).reduce((s,v)=>s+v[0]+v[1],0);(!o.ard[y]||t(D)>=t(o.ard[y]))&&(o.ard[y]=D)});return o}
 function szSenkron(uid){if(!A||!uid)return()=>{};let bitti=!1,t=0,hazir=!1;
  const yukle=async()=>{if(!hazir)return;try{const o=szIstOku(uid),sinir=szGEk(szG(),-90),g={};Object.entries(o.g).forEach(([d,v])=>{d>=sinir&&(g[d]=v)});await A.from("ogrenci_istat").upsert({user_id:uid,veri:{...o,g},updated_at:new Date().toISOString()})}catch{}};
  const f=()=>{clearTimeout(t);t=setTimeout(yukle,4e3)};

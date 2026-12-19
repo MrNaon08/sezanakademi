@@ -2,7 +2,7 @@
 // başka cihazda giriş yapınca geri gelir. Tablo: kullanici_veri (SQL yöneticide). Tablo yoksa sessizce kapanır.
 // Kural: her anahtar için son yazılan kazanır; ilk kez eşleşirken (zaman bilgisi yoksa) daha dolu olan kazanır.
 const SZ_BULUT_ON=["sz_oyun_","sz_deneme_","sz_milyoner_","sz_kelime_","sz_hikaye_","sz_aduello_","sz_harita_","sz_atasoz_","sz_deney_",
- "sz_kitap_","sz_konus_","sz_zayif_","sezan_inv_","sezan_lgs_","sezan_altin_"];
+ "sz_kitap_","sz_konus_","sz_zayif_","sezan_inv_","sezan_lgs_","sezan_altin_","sz_sinav_","sz_belge_"];
 const SZ_BULUT_MAKS=200000;
 const szBulutMi=(k,uid)=>!!uid&&typeof k==="string"&&k.includes(uid)&&SZ_BULUT_ON.some(p=>k.startsWith(p));
 window.__szBulutDurum=window.__szBulutDurum||{durum:"kapali",son:0};
