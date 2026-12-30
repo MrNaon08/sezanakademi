@@ -3,7 +3,7 @@
 //  Zamanlanmış (pg_cron):
 //   - {tip:"seri"}      → her akşam 19:00: dün çalışıp bugün çalışmayanlara "serin yanmak üzere"
 //   - {tip:"saatlik"}   → her saat başı → kişisel hatırlatma saati, sessiz saatte bekleyenler,
-//                         08 günün sorusu, 12 günlük kredi, 17 ödev teslim hatırlatma,
+//                         12 günlük kredi, 17 ödev teslim hatırlatma,
 //                         18 sınav hatırlatma, pazar 18 lig haftası bitiyor, pazar 19 veli haftalık rapor
 //  Tetikleyiciler (veritabanı):
 //   - messages / announcements / friendships / sinif_odevleri INSERT
