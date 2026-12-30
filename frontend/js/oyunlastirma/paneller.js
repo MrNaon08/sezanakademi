@@ -4,9 +4,9 @@
 
 const szOySes=t=>{try{He[t]()}catch{}};
 const szOyBar=(oran,renk)=>e.createElement("div",{className:"h-2 rounded-full bg-black/30 overflow-hidden"},e.createElement("div",{className:"h-full rounded-full transition-all duration-500 "+(renk||"bg-emerald-400"),style:{width:Math.max(0,Math.min(100,oran*100))+"%"}}));
-const szOyKap=(baslik,onKapat,cocuk,sag)=>{const h=e.createElement;return h("div",{className:"fixed inset-0 z-[130] bg-[#070b19] text-white overflow-y-auto sz-oy-sayfa"},
- h("div",{className:"sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-[#070b19]/95 border-b border-white/10"},
-  h("button",{onClick:onKapat,className:"w-10 h-10 rounded-xl bg-white/10 font-black","aria-label":"Geri"},"←"),h("p",{className:"flex-1 font-black text-lg"},baslik),sag),
+const szOyKap=(baslik,onKapat,cocuk,sag)=>{const h=e.createElement,gom=onKapat===null;return h("div",{className:gom?"text-white sz-oy-sayfa":"fixed inset-0 z-[130] bg-[#070b19] text-white overflow-y-auto sz-oy-sayfa"},
+ h("div",{className:gom?"flex items-center gap-3 px-1 py-3":"sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-[#070b19]/95 border-b border-white/10"},
+  gom?null:h("button",{onClick:onKapat,className:"w-10 h-10 rounded-xl bg-white/10 font-black","aria-label":"Geri"},"←"),h("p",{className:"flex-1 font-black text-lg"},baslik),sag),
  h("div",{className:"max-w-xl mx-auto p-4 pb-12"},cocuk))};
 
 /* ödül ver: kredi, xp, mama, çerçeve, unvan, aksesuar */

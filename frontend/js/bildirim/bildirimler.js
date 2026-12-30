@@ -6,7 +6,7 @@
    3) Ayarlar: her bildirim türü için şalter, kişisel hatırlatma saati, sessiz saatler
    4) Bildirime basınca doğru sayfa (?git=…), yönetici bildirim paneli */
 // [anahtar, simge, ad, açıklama, varsayılan açık mı]
-const SZ_BLD_TUR=[["seri","🔥","Günlük seri","Akşam serin yanmak üzereyse haber verir",!0],["hatirlat","⏰","Çalışma hatırlatıcısı","Seçtiğin saatte, o gün çalışmadıysan",!1],["mesaj","💬","Mesajlar ve düellolar","Arkadaşın sana yazınca",!0],["arkadas","🤝","Arkadaşlık istekleri","Biri seni eklemek isteyince",!0],["dond","🧊","Seri dondurma","Arkadaşın yardım isteyince ya da hediye yollayınca",!0],["lig","🏅","Lig","Biri seni geçince ve hafta biterken",!0],["gunun","☀️","Günün sorusu","Her sabah yeni soru hazır olunca",!0],["odul","🎁","Günlük kredi","Bugünkü Kredin alınmayı beklerken",!0],["odev","📝","Ödevler","Yeni ödev gelince ve teslimden 1 gün önce",!0],["sinav","🗓️","Sınav hatırlatma","Eklediğin sınavdan bir gün önce akşam",!0],["duyuru","📢","Duyurular","Yeni duyuru yayınlanınca",!0],["yonetici","👑","Önemli bildirimler","Pro onayı ve yöneticiden gelen mesajlar",!0]];
+const SZ_BLD_TUR=[["seri","🔥","Günlük seri","Akşam serin yanmak üzereyse haber verir",!0],["hatirlat","⏰","Çalışma hatırlatıcısı","Seçtiğin saatte, o gün çalışmadıysan",!1],["mesaj","💬","Mesajlar ve düellolar","Arkadaşın sana yazınca",!0],["arkadas","🤝","Arkadaşlık istekleri","Biri seni eklemek isteyince",!0],["dond","🧊","Seri dondurma","Arkadaşın yardım isteyince ya da hediye yollayınca",!0],["lig","🏅","Lig","Biri seni geçince ve hafta biterken",!0],["odul","🎁","Günlük kredi","Bugünkü Kredin alınmayı beklerken",!0],["odev","📝","Ödevler","Yeni ödev gelince ve teslimden 1 gün önce",!0],["sinav","🗓️","Sınav hatırlatma","Eklediğin sınavdan bir gün önce akşam",!0],["duyuru","📢","Duyurular","Yeni duyuru yayınlanınca",!0],["yonetici","👑","Önemli bildirimler","Pro onayı ve yöneticiden gelen mesajlar",!0]];
 const szBldK=uid=>"sz_bld_"+uid,szBldOku=uid=>{try{const o=JSON.parse(localStorage.getItem(szBldK(uid))||"null")||{};o.tur=o.tur||{};return o}catch{return{tur:{}}}},szBldYaz=(uid,o)=>{try{localStorage.setItem(szBldK(uid),JSON.stringify(o))}catch{}};
 const szBldTurDurum=(o,k)=>{const v=o.tur&&o.tur[k];if(v!=null)return v!==!1;const t=SZ_BLD_TUR.find(x=>x[0]===k);return t?t[4]:!0};
 const szBldSaat=o=>o.saat==null?18:o.saat,szBldSessiz=o=>({acik:!0,bas:22,bit:8,...(o.sessiz||{})});
@@ -48,7 +48,7 @@ function szBldBaslat(u){clearInterval(szBldTm);if(!u||!u.id||u.isSpecial)return;
   // ⏰ kişisel hatırlatma saati
   try{const s=JSON.parse(localStorage.getItem("sezan_streak_"+uid)||"null"),y=szBldOku(uid);if(szBldTurDurum(y,"hatirlat")&&saat===szBldSaat(y)&&y.hatGun!==bugun&&!(s&&s.last===bugun)){if(await szBildir(uid,"hatirlat","⏰ Çalışma zamanı!","Kendi seçtiğin saat geldi. 10 soru çöz, serini koru! 💪","hatirlat",!0,"/?git=dashboard")){y.hatGun=bugun;szBldYaz(uid,y)}}}catch{}
   // 🗓️ yarın sınav var: 18:00 sonrası, günde 1 kez
-  try{if(typeof szSnvYakin=="function"&&saat>=18){const y=szBldOku(uid),x=szSnvYakin(uid).find(k=>szSnvGun(k.tarih)===1);if(x&&y.snvGun!==bugun&&await szBildir(uid,"sinav","🗓️ Yarın "+x.ders+" "+(SZ_SNV_TUR[x.tur]||"sınavın")+" var!","Kısa bir tekrar testi çöz, sonra erken uyu. Başarılar! 🍀","sinav",!0,"/?git=dashboard")){y.snvGun=bugun;szBldYaz(uid,y)}}}catch{}
+  try{if(typeof szSnvYakin=="function"&&saat>=18){const y=szBldOku(uid),x=szSnvYakin(uid).find(k=>szSnvGun(k.tarih)===1);if(x&&y.snvGun!==bugun&&await szBildir(uid,"sinav","🗓️ Yarın "+x.ders+" "+(SZ_SNV_TUR[x.tur]||"sınavın")+" var!","Kısa bir tekrar testi çöz, sonra erken uyu. Başarılar! 🍀","sinav",!0,"/?git=sinavlar")){y.snvGun=bugun;szBldYaz(uid,y)}}}catch{}
   // 🏅 lig: biri seni geçtiyse
   try{if(A&&szBldTurAcik(uid,"lig")&&typeof szLigOku=="function"){const L=szLigOku(uid),hk=szPzt();if(L.h===hk&&L.xp>0){const{data,error}=await A.from("profiles").select("id,name,lig_xp").eq("lig_hafta",hk).eq("lig_seviye",L.sv||0).gt("lig_xp",L.xp||0).order("lig_xp",{ascending:!0}).limit(50);
    if(!error&&data){const sira=data.filter(x=>x.id!==uid).length+1,y=szBldOku(uid);if(y.ligSira&&sira>y.ligSira&&y.ligHafta===hk){const g=data.find(x=>x.id!==uid);szBildir(uid,"lig","🏅 "+((g&&g.name)||"Biri")+" seni geçti!","Lig'de "+sira+". sıraya düştün. Birkaç soru çöz, yerini geri al!","lig",!0,"/?git=leaderboard")}y.ligSira=sira;y.ligHafta=hk;szBldYaz(uid,y)}}}}catch{}
@@ -96,7 +96,7 @@ function SzBildirimAyar({u}){const h=e.createElement,uid=u&&u.id,[o,setO]=z(()=>
   mesaj?h("p",{className:"text-xs font-bold text-amber-200"},mesaj):null)}
 
 /* ---------- Bildirime basınca doğru sayfa ---------- */
-const SZ_GIT_IZIN=["dashboard","friends","leaderboard","duyurular","pro","settings","ogretmen","games"];
+const SZ_GIT_IZIN=["dashboard","sinif","sinavlar","petler","friends","leaderboard","duyurular","pro","settings","ogretmen","games"];
 let szGitBekle=null,szGitTm=null,szGitHazir=0;
 function szGitDene(){const n=window.__szNav;if(!szGitBekle||!n||!n.d||!n.c||n.c==="login"){szGitHazir=0;return}
  if(++szGitHazir<3)return;// giriş bittikten sonra uygulama kendini yerleştirsin

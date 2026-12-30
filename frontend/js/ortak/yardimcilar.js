@@ -1,7 +1,7 @@
 "use strict";
 /* Sezan Akademi · ortak/yardimcilar.js */
 /* Sekme listesi (kısıtlama için) */
-const SZ_SEKME=[["dashboard","Ana Sayfa"],["leaderboard","Sıralama"],["profile","Profil"],["esyalar","Eşyalar"],["friends","Arkadaşlar"],["talep","Talep (Ticket)"],["duyurular","Duyurular"],["okuma","Okuma"],["games","Oyunlar"],["altinyol","Altın Yol"],["store","Rozet Mağazası"],["purchase","Satın Al (Pro)"],["hesap","Hesap Makinesi"],["islam","İslam"],["info","Hakkında"],["settings","Ayarlar"],["pro","Pro Özel"]];
+const SZ_SEKME=[["dashboard","Ana Sayfa"],["sinif","Sınıfım"],["sinavlar","Sınavlar"],["petler","Petler"],["leaderboard","Sıralama"],["profile","Profil"],["esyalar","Eşyalar"],["friends","Arkadaşlar"],["talep","Talep (Ticket)"],["okuma","Okuma"],["games","Oyunlar"],["altinyol","Altın Yol"],["store","Rozet Mağazası"],["purchase","Satın Al (Pro)"],["hesap","Hesap Makinesi"],["islam","İslam"],["info","Hakkında"],["settings","Ayarlar"],["pro","Pro Özel"]];
 /* ---------- Ayarlar: şifre değiştirme (30 günde en fazla 2 kez, eski şifre sorulur) ---------- */
 const SZ_SF_GUN=30,SZ_SF_HAK=2;
 function SzSifre({uid}){const h=e.createElement,[u,setU]=z(null),[f,setF]=z({e:"",y:"",y2:""}),[bek,setBek]=z(!1),[msg,setMsg]=z(null),[ac,setAc]=z(!1);

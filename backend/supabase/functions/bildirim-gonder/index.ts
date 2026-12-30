@@ -144,7 +144,7 @@ async function saatlik() {
       n += await gonder(null, "hatirlat", { baslik: "⏰ Çalışma zamanı!", govde: "Kendi seçtiğin saat geldi. 10 soru çöz, serini koru! 💪", etiket: "hatirlat", url: "/?git=dashboard" }, { endpointler: ep.slice(i, i + 200) });
   }
 
-  if (s === 8) n += await gonder(null, "gunun", { baslik: "☀️ Günün sorusu hazır!", govde: "Bugünün sorusunu çöz, ekstra puanı kap. Kelime de seni bekliyor!", etiket: "gunun", url: "/?git=dashboard" });
+  // Günün sorusu ana ekrandan kaldırıldı: sabah 8 bildirimi artık gönderilmiyor.
 
   if (s === 12) {
     const kimler = await bugunCalismayanlar(await aboneKullanicilar());
@@ -158,7 +158,7 @@ async function saatlik() {
       const uyeler = await sinifUyeleri(o.sinif_id);
       const { data: t } = await db.from("odev_teslim").select("user_id").eq("odev_id", o.id);
       const yapan = new Set((t ?? []).map((x) => x.user_id));
-      n += await gonder(uyeler.filter((u) => !yapan.has(u)), "odev", { baslik: "📝 Ödevin yarın teslim!", govde: `"${o.baslik || "Ödev"}" ödevini henüz yapmadın. Unutma!`, etiket: "odev-" + o.id, url: "/?git=dashboard" });
+      n += await gonder(uyeler.filter((u) => !yapan.has(u)), "odev", { baslik: "📝 Ödevin yarın teslim!", govde: `"${o.baslik || "Ödev"}" ödevini henüz yapmadın. Unutma!`, etiket: "odev-" + o.id, url: "/?git=sinif" });
     }
   }
 
@@ -184,7 +184,7 @@ async function sinavHatirlat() {
     try { L = JSON.parse(String(r.veri ?? "[]")); } catch { continue; }
     const x = Array.isArray(L) ? L.find((k) => k && k.tarih === yarin) : null;
     if (!x) continue;
-    n += await gonder([r.user_id], "sinav", { baslik: `🗓️ Yarın ${x.ders ?? ""} ${SNV_TUR[x.tur ?? ""] ?? "sınavın"} var!`, govde: "Kısa bir tekrar testi çöz, sonra erken uyu. Başarılar! 🍀", etiket: "sinav", url: "/?git=dashboard" });
+    n += await gonder([r.user_id], "sinav", { baslik: `🗓️ Yarın ${x.ders ?? ""} ${SNV_TUR[x.tur ?? ""] ?? "sınavın"} var!`, govde: "Kısa bir tekrar testi çöz, sonra erken uyu. Başarılar! 🍀", etiket: "sinav", url: "/?git=sinavlar" });
   }
   return n;
 }
@@ -285,7 +285,7 @@ Deno.serve(async (req) => {
     sayi = await gonder([r.b], "arkadas", { baslik: `🤝 ${p?.name || "Biri"} seni arkadaş olarak eklemek istiyor`, govde: "Kabul etmek için Arkadaşlar sekmesine bak.", etiket: "arkadas-" + r.a, url: "/?git=friends" });
   } else if (b.type === "INSERT" && b.table === "sinif_odevleri" && r.sinif_id) {
     const son = r.son_tarih ? ` · Son gün: ${new Date(String(r.son_tarih).slice(0, 10) + "T12:00:00Z").toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}` : "";
-    sayi = await gonder(await sinifUyeleri(r.sinif_id), "odev", { baslik: "📝 Yeni ödev: " + (r.baslik || r.konu || "Ödev"), govde: `${r.soru_sayisi || 10} soru${son}`, etiket: "odev-" + r.id, url: "/?git=dashboard" });
+    sayi = await gonder(await sinifUyeleri(r.sinif_id), "odev", { baslik: "📝 Yeni ödev: " + (r.baslik || r.konu || "Ödev"), govde: `${r.soru_sayisi || 10} soru${son}`, etiket: "odev-" + r.id, url: "/?git=sinif" });
   }
   return json({ gonderilen: sayi });
 });
